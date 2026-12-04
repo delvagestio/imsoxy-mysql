@@ -13,3 +13,18 @@ migration_sql/04_*.sql
 migration_sql/05_*.sql
 migration_sql/patch_ba.sql
 !migration_sql/06_schema_*.sql
+
+# Local workspace notes & AI/agent artifacts
+IMS SQL/
+AI-Brain/
+.agents/
+AGY.md
+skills-lock.json
+capture/
+inbox/
+investigation.cany/
+reference/
+craft*.json
+feed*.json
+transcript.json
+usage.json
