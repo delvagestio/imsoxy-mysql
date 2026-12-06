@@ -15,6 +15,14 @@ export default defineConfig(() => {
       port: 3002,
       host: '0.0.0.0',
       proxy: {
+        '/health': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true
+        },
+        '/ready': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true
+        },
         '/api': {
           target: 'http://127.0.0.1:5000',
           changeOrigin: true,

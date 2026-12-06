@@ -1,6 +1,59 @@
-import { query, execute } from '../config/database.js';
-import { hashPasswordScrypt, verifyPasswordScryptOrLegacy, signSessionToken } from '../utils/authSecurity.js';
+import crypto from 'crypto';
+import { query, execute, withTransaction } from '../config/database.js';
+import { hashPasswordArgon2id, verifyPasswordArgon2id, signSessionToken } from '../utils/authSecurity.js';
+import { invalidateRolePermissionCache, loadRolePermissions } from '../middleware/rbacMiddleware.js';
+import { recordAuditLog } from '../services/auditLogger.js';
+import { logger } from '../utils/logger.js';
+import { getClientIp, getCookieValue } from '../utils/requestContext.js';
 import { formatDateSql } from '../utils/sqlDate.js';
+
+const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 menit
+const REFRESH_TOKEN_TTL_DAYS = 7;
+
+function hashRefreshToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+}
+
+function setSessionCookies(res, req, accessToken, refreshToken) {
+  const isSecure = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.COOKIE_SECURE === 'true');
+  res.cookie('oxy_access_token', accessToken, {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: ACCESS_TOKEN_TTL_MS
+  });
+  res.cookie('oxy_refresh_token', refreshToken, {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: 'lax',
+    path: '/api/auth',
+    maxAge: REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000
+  });
+}
+
+function clearSessionCookies(res, req) {
+  const isSecure = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.COOKIE_SECURE === 'true');
+  res.clearCookie('oxy_access_token', { httpOnly: true, secure: isSecure, sameSite: 'lax', path: '/' });
+  res.clearCookie('oxy_refresh_token', { httpOnly: true, secure: isSecure, sameSite: 'lax', path: '/api/auth' });
+}
+
+async function issueRefreshToken({ username, role, req, executor = null }) {
+  const rawRefresh = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = hashRefreshToken(rawRefresh);
+  const ua = String(req.headers['user-agent'] || '').slice(0, 255) || null;
+  const ip = getClientIp(req, { maxLen: 64, fallback: null });
+  const sql = `INSERT INTO auth_refresh_tokens (token_hash, username, role, expires_at, user_agent, ip_address)
+     VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY), ?, ?)`;
+  const params = [tokenHash, username, role, REFRESH_TOKEN_TTL_DAYS, ua, ip];
+
+  if (executor && typeof executor.execute === 'function') {
+    await executor.execute(sql, params);
+  } else {
+    await execute(sql, params);
+  }
+  return rawRefresh;
+}
 
 export async function login(req, res) {
   try {
@@ -20,32 +73,48 @@ export async function login(req, res) {
       return res.status(403).json({ success: false, message: 'Akun ini telah dinonaktifkan' });
     }
 
-    // Verifikasi password (mendukung plaintext asli maupun scrypt$ fallback)
-    const isPlainMatch = user.password === password;
-    const { valid: isHashMatch } = verifyPasswordScryptOrLegacy(password, user.password);
-    if (!isPlainMatch && !isHashMatch) {
+    // Verifikasi password secara ketat menggunakan argon2id (tanpa jalur plaintext legacy)
+    const { valid, needsUpgrade } = await verifyPasswordArgon2id(password, user.password);
+    if (!valid) {
       req.recordLoginFailure?.();
+      await recordAuditLog({
+        req,
+        actorUsername: username,
+        actorRole: user.role,
+        action: 'AUTH_LOGIN_FAILED',
+        targetType: 'user',
+        targetId: username
+      });
       return res.status(401).json({ success: false, message: 'Password salah' });
     }
 
     req.clearLoginFailures?.();
 
-    // Jika record masih berupa hash scrypt$, kembalikan ke plaintext asli saat login
-    if (!isPlainMatch && isHashMatch) {
-      await execute('UPDATE users SET password = ? WHERE username = ?', [password, user.username]);
+    if (needsUpgrade) {
+      const upgradedHash = await hashPasswordArgon2id(password);
+      await execute('UPDATE users SET password = ? WHERE username = ?', [upgradedHash, user.username]);
     }
 
-    // Ambil data permissions role terkait
     const roleRows = await query('SELECT * FROM roles WHERE role_name = ? LIMIT 1', [user.role]);
     const roleData = roleRows.length > 0 ? formatRoleRow(roleRows[0]) : null;
-    const token = signSessionToken({ username: user.username, role: user.role });
+    const token = signSessionToken({ username: user.username, role: user.role }, ACCESS_TOKEN_TTL_MS);
+    const refreshToken = await issueRefreshToken({ username: user.username, role: user.role, req });
+
+    setSessionCookies(res, req, token, refreshToken);
+    await recordAuditLog({
+      req,
+      actorUsername: user.username,
+      actorRole: user.role,
+      action: 'AUTH_LOGIN',
+      targetType: 'user',
+      targetId: user.username
+    });
 
     res.json({
       success: true,
       token,
       data: {
         username: user.username,
-        password,
         fullName: user.full_name,
         role: user.role,
         email: user.email,
@@ -54,12 +123,161 @@ export async function login(req, res) {
         birthDate: user.birth_date,
         gender: user.gender,
         isActive: Boolean(user.is_active),
-        permissions: roleData,
-        token
+        permissions: roleData
       }
     });
   } catch (err) {
-    console.error('Login error:', err);
+    logger.error({ err: err.message }, 'Login error');
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function refreshSession(req, res) {
+  try {
+    const rawRefresh = getCookieValue(req, 'oxy_refresh_token') || String(req.body?.refreshToken || '').trim();
+    if (!rawRefresh) {
+      return res.status(401).json({ success: false, message: 'Refresh token tidak ditemukan' });
+    }
+
+    const tokenHash = hashRefreshToken(rawRefresh);
+    const rotated = await withTransaction(async (conn) => {
+      const [rows] = await conn.execute(
+        `SELECT id, username, role, revoked_at, (expires_at <= NOW()) AS is_expired
+         FROM auth_refresh_tokens
+         WHERE token_hash = ?
+         LIMIT 1
+         FOR UPDATE`,
+        [tokenHash]
+      );
+      if (rows.length === 0) {
+        return { ok: false, message: 'Refresh token tidak valid' };
+      }
+
+      const row = rows[0];
+      if (row.revoked_at !== null || Boolean(row.is_expired)) {
+        return { ok: false, message: 'Refresh token telah dicabut atau kedaluwarsa' };
+      }
+
+      // Rotasi refresh token secara atomik dalam transaksi
+      await conn.execute('UPDATE auth_refresh_tokens SET revoked_at = NOW() WHERE id = ?', [row.id]);
+      const newAccessToken = signSessionToken({ username: row.username, role: row.role }, ACCESS_TOKEN_TTL_MS);
+      const newRefreshToken = await issueRefreshToken({
+        username: row.username,
+        role: row.role,
+        req,
+        executor: conn
+      });
+      return { ok: true, username: row.username, role: row.role, newAccessToken, newRefreshToken };
+    });
+
+    if (!rotated.ok) {
+      clearSessionCookies(res, req);
+      return res.status(401).json({ success: false, message: rotated.message });
+    }
+
+    setSessionCookies(res, req, rotated.newAccessToken, rotated.newRefreshToken);
+    res.json({
+      success: true,
+      token: rotated.newAccessToken,
+      data: { username: rotated.username, role: rotated.role }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function logout(req, res) {
+  try {
+    const rawRefresh = getCookieValue(req, 'oxy_refresh_token') || String(req.body?.refreshToken || '').trim();
+    if (rawRefresh) {
+      await execute('UPDATE auth_refresh_tokens SET revoked_at = NOW() WHERE token_hash = ? AND revoked_at IS NULL', [
+        hashRefreshToken(rawRefresh)
+      ]);
+    }
+    clearSessionCookies(res, req);
+    await recordAuditLog({
+      req,
+      action: 'AUTH_LOGOUT',
+      targetType: 'session',
+      targetId: req.authUser?.username || 'cookie'
+    });
+    res.json({ success: true, message: 'Logout berhasil dan sesi dicabut' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function revokeUserTokens(req, res) {
+  try {
+    const targetUsername = String(req.body?.username || req.authUser?.username || '').trim();
+    if (!targetUsername) {
+      return res.status(400).json({ success: false, message: 'Username wajib diisi' });
+    }
+
+    if (!req.authUser && process.env.STRICT_RBAC === 'true') {
+      return res.status(401).json({ success: false, message: 'Autentikasi diperlukan untuk mencabut sesi' });
+    }
+
+    if (req.authUser && targetUsername !== req.authUser.username) {
+      const callerRole = String(req.authUser.role || '').trim();
+      const isSuperuser = callerRole.toLowerCase() === 'superuser';
+      const roleRow = isSuperuser ? null : await loadRolePermissions(callerRole);
+      if (!isSuperuser && !roleRow?.can_manage_users) {
+        return res.status(403).json({
+          success: false,
+          message: 'Akses ditolak: hanya administrator atau pemilik akun yang dapat mencabut sesi'
+        });
+      }
+    }
+
+    const result = await execute(
+      'UPDATE auth_refresh_tokens SET revoked_at = NOW() WHERE username = ? AND revoked_at IS NULL',
+      [targetUsername]
+    );
+    if (req.authUser?.username === targetUsername) {
+      clearSessionCookies(res, req);
+    }
+    res.json({
+      success: true,
+      revokedCount: result.affectedRows || 0,
+      message: `Seluruh refresh token untuk ${targetUsername} berhasil dicabut`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function getCurrentSession(req, res) {
+  try {
+    if (!req.authUser) {
+      return res.status(401).json({ success: false, message: 'Tidak ada sesi aktif' });
+    }
+    const users = await query(
+      'SELECT username, full_name, role, email, phone, department, birth_date, gender, is_active FROM users WHERE username = ? LIMIT 1',
+      [req.authUser.username]
+    );
+    if (users.length === 0 || !users[0].is_active) {
+      return res.status(401).json({ success: false, message: 'Akun tidak aktif atau tidak ditemukan' });
+    }
+    const u = users[0];
+    const roleRows = await query('SELECT * FROM roles WHERE role_name = ? LIMIT 1', [u.role]);
+    const roleData = roleRows.length > 0 ? formatRoleRow(roleRows[0]) : null;
+    res.json({
+      success: true,
+      data: {
+        username: u.username,
+        fullName: u.full_name,
+        role: u.role,
+        email: u.email || '',
+        phone: u.phone || '',
+        department: u.department || '',
+        birthDate: u.birth_date || '',
+        gender: u.gender || '',
+        isActive: Boolean(u.is_active),
+        permissions: roleData
+      }
+    });
+  } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 }
@@ -69,7 +287,7 @@ export async function getUsers(req, res) {
     const rows = await query('SELECT id, username, password, full_name, role, email, phone, birth_date, gender, department, is_active FROM users ORDER BY username ASC');
     const formatted = rows.map(u => ({
       username: u.username,
-      password: u.password || '123456',
+      password: '********',
       hasPassword: Boolean(u.password),
       fullName: u.full_name,
       role: u.role,
@@ -94,9 +312,11 @@ export async function saveUser(req, res) {
     }
 
     const rawPwd = u.password !== undefined && u.password !== null ? String(u.password).trim() : '';
-    const isMaskedOrEmpty = !rawPwd || rawPwd === '********' || rawPwd.startsWith('scrypt$');
-    const insertPwd = isMaskedOrEmpty ? '123456' : rawPwd;
-    const updatePwd = isMaskedOrEmpty ? null : rawPwd;
+    const isMaskedOrEmpty = !rawPwd || rawPwd === '********' || rawPwd.startsWith('scrypt$') || rawPwd.startsWith('$argon2id$');
+    const insertPwd = await hashPasswordArgon2id(isMaskedOrEmpty ? '123456' : rawPwd);
+    const updatePwd = isMaskedOrEmpty ? null : await hashPasswordArgon2id(rawPwd);
+
+    const assignedRole = String(u.role || '').trim() || 'Security';
 
     await execute(
       `INSERT INTO users (username, password, full_name, role, email, phone, birth_date, gender, department, is_active)
@@ -115,7 +335,7 @@ export async function saveUser(req, res) {
         u.username,
         insertPwd,
         u.fullName || u.username,
-        u.role || 'Superuser',
+        assignedRole,
         u.email || null,
         u.phone || null,
         formatDateSql(u.birthDate),
@@ -125,6 +345,14 @@ export async function saveUser(req, res) {
         updatePwd
       ]
     );
+
+    await recordAuditLog({
+      req,
+      action: 'USER_SAVE',
+      targetType: 'user',
+      targetId: u.username,
+      details: { role: assignedRole, isActive: u.isActive !== false }
+    });
 
     res.json({ success: true, message: 'User berhasil disimpan' });
   } catch (err) {
@@ -139,6 +367,12 @@ export async function deleteUser(req, res) {
       return res.status(400).json({ success: false, message: 'Superuser utama tidak dapat dihapus' });
     }
     await execute('DELETE FROM users WHERE username = ?', [username]);
+    await recordAuditLog({
+      req,
+      action: 'USER_DELETE',
+      targetType: 'user',
+      targetId: username
+    });
     res.json({ success: true, message: 'User berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -201,16 +435,20 @@ const ROLE_PERMISSION_COLUMNS = [
   ['can_create_fu_ticket', 'canCreateFuTicket'],
   ['can_reply_feedback_chat', 'canReplyFeedbackChat'],
   ['can_close_fu_ticket', 'canCloseFuTicket'],
-  ['can_delete_fu_ticket', 'canDeleteFuTicket']
+  ['can_delete_fu_ticket', 'canDeleteFuTicket'],
+  ['permission_input_asn', 'permissionInputAsn'],
+  ['permission_preview_sj', 'permissionPreviewSj']
 ];
 
-function formatRoleRow(r) {
+export function formatRoleRow(r) {
   const out = { roleName: r.role_name };
   for (const [dbCol, jsKey] of ROLE_PERMISSION_COLUMNS) {
     out[jsKey] = Boolean(r[dbCol]);
   }
   return out;
 }
+
+export { ROLE_PERMISSION_COLUMNS };
 
 export async function getRoles(req, res) {
   try {
@@ -245,6 +483,15 @@ export async function saveRole(req, res) {
       `INSERT INTO roles (${cols.join(', ')}) VALUES (${placeholders}) ON DUPLICATE KEY UPDATE ${updateCols}`,
       params
     );
+
+    invalidateRolePermissionCache(roleName);
+    await recordAuditLog({
+      req,
+      action: 'ROLE_SAVE',
+      targetType: 'role',
+      targetId: roleName,
+      details: { roleName }
+    });
 
     res.json({ success: true, message: 'Role berhasil disimpan' });
   } catch (err) {

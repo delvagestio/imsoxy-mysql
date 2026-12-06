@@ -1911,29 +1911,41 @@ function renderMonitoringTable(shouldRefreshCharts = false, preFilteredRecords =
     let slaFuHtml = '<span class="text-slate-300">-</span>';
     if (r.status !== 'Tolak') {
       if (slaFu.code === 'WAITING_FEEDBACK') {
+        const canOpenDiscussion = typeof canCurrentUserViewFeedbackInbound === 'function'
+          ? canCurrentUserViewFeedbackInbound()
+          : true;
+        const openSubs = (fuSubs || []).filter(s => !s.isDone);
+        const displaySubs = openSubs.length > 0 ? openSubs : (fuSubs || []);
+        const firstTicket = displaySubs[0] || null;
+        const firstTicketId = firstTicket
+          ? String(firstTicket.ticketId || firstTicket.id || 'TKT-1').replace(/'/g, "\\'")
+          : '';
+        const ticketChipsHtml = displaySubs.length > 0
+          ? displaySubs.map((s, idx) => {
+              const tCode = s.ticketCode || ('#TKT-' + String(idx + 1).padStart(3, '0'));
+              const tId = String(s.ticketId || s.id || ('TKT-' + (idx + 1))).replace(/'/g, "\\'");
+              const escCode = String(tCode).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              return canOpenDiscussion
+                ? '<button type="button" onclick="openFeedbackInboundForRecord(\'' + safeId + '\', \'' + tId + '\')" ' +
+                    'class="font-mono font-extrabold text-[10.5px] px-2 py-0.5 rounded-md bg-orange-600 hover:bg-[#1d236e] text-white transition cursor-pointer shadow-2xs" ' +
+                    'title="Buka Ruang Diskusi untuk ' + escCode + '">' + escCode + '</button>'
+                : '<span class="font-mono font-extrabold text-[10.5px] px-2 py-0.5 rounded-md bg-orange-100 text-orange-900 border border-orange-300">' + escCode + '</span>';
+            }).join('')
+          : '<span class="font-mono font-extrabold text-[10.5px] px-2 py-0.5 rounded-md bg-orange-100 text-orange-900 border border-orange-300">#TKT-001</span>';
+
         slaFuHtml =
           '<div class="space-y-1.5 min-w-[140px]">' +
-            '<div class="font-mono font-extrabold text-xs text-orange-700" data-live-fuseller-timer="' + r.id + '">' +
-              slaFu.durationText +
+            '<div class="flex items-center justify-between gap-1.5">' +
+              '<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md ' + slaFu.badgeClass + '">Follow Up</span>' +
+              '<span class="font-mono font-extrabold text-[11px] text-orange-700" data-live-fuseller-timer="' + r.id + '">' +
+                slaFu.durationText +
+              '</span>' +
             '</div>' +
-            '<span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-md ' + slaFu.badgeClass + '">' +
-              slaFu.label +
-            '</span>' +
-            '<div class="text-[9.5px] font-bold text-orange-800 bg-orange-50/90 border border-orange-200 px-1.5 py-0.5 rounded">' +
-              slaFu.openTickets + ' Open &bull; ' + slaFu.doneTickets + ' Done (' + slaFu.totalTickets + ' Ticket)' +
-            '</div>' +
-            '<div class="p-1.5 rounded-lg bg-orange-50 border border-orange-200 text-[10px] text-orange-950 leading-snug">' +
-              '<div><strong>Kategori:</strong> ' + (r.kolomFuSeller || '-') + '</div>' +
-              '<div><strong>Catatan:</strong> ' + (r.catatanFuSeller || '-') + '</div>' +
-            '</div>' +
-            '<button type="button" onclick="openFeedbackInboundForRecord(\'' + safeId + '\')" ' +
-              'class="w-full py-1 px-2 rounded-lg bg-[#1d236e] hover:bg-[#0077d8] text-white font-extrabold text-[10px] transition flex items-center justify-center gap-1 shadow-2xs cursor-pointer">' +
-              '<i class="fa-solid fa-comments"></i> Buka Diskusi Chat' +
-            '</button>' +
-            ((canCompleteFu && hasFuSubmission)
-              ? '<button type="button" onclick="handleCompleteFuSeller(\'' + safeId + '\')" ' +
-                  'class="w-full py-1 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] transition flex items-center justify-center gap-1 shadow-2xs">' +
-                  '<i class="fa-solid fa-check-double"></i> Done Feedback' +
+            '<div class="flex flex-wrap items-center gap-1">' + ticketChipsHtml + '</div>' +
+            (canOpenDiscussion
+              ? '<button type="button" onclick="openFeedbackInboundForRecord(\'' + safeId + '\', \'' + firstTicketId + '\')" ' +
+                  'class="w-full py-1 px-2 rounded-lg bg-[#1d236e] hover:bg-[#0077d8] text-white font-extrabold text-[10px] transition flex items-center justify-center gap-1 shadow-2xs cursor-pointer">' +
+                  '<i class="fa-solid fa-comments"></i> Buka Ruang Diskusi' +
                 '</button>'
               : ''
             ) +

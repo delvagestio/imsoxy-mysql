@@ -2443,6 +2443,15 @@ body:has(#loginSection:not(.hidden)) #btnHeaderSidebarToggle {
   .grid > * {
     min-width: 0;
   }
+
+  /* Android 14 Mobile-First: target sentuh minimum 44px & font >= 14px pada form Gate-In/Out */
+  #viewInputSecurity input:not([type="hidden"]),
+  #viewInputSecurity select,
+  #viewInputSecurity button[type="submit"],
+  #viewInputSecurity #btnRetryGateUploadQueue {
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
 }
 
 /* ==========================================================================

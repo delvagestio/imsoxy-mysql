@@ -410,8 +410,9 @@ runSection('5. Integrasi Build & Sintaks', () => {
     assert(true, `Sintaks public/${f} lulus uji node -c`);
   });
 
-  // Jalankan build produksi vite
-  execSync('npm.cmd run build', { cwd: path.join(__dirname, '..') });
+  // Jalankan build produksi vite (lintas platform Windows & Linux)
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  execSync(`${npmCmd} run build`, { cwd: path.join(__dirname, '..') });
   assert(true, 'Build vite berhasil dieksekusi tanpa error');
 
   // Sinkronisasi dist/ dengan public/ dan index.html

@@ -38,6 +38,12 @@ const TABLE_DOMAINS = {
     icon: 'fa-file-pdf',
     desc: 'Arsip berkas digital PDF Surat Jalan, Purchase Order, dan Delivery Order'
   },
+  media_objects: {
+    domain: 'Media & Berkas Digital',
+    color: 'sky',
+    icon: 'fa-cloud-arrow-up',
+    desc: 'Metadata objek media di object storage (presigned PUT/GET) untuk foto gate dan bongkar'
+  },
   ba_documents: {
     domain: 'Berita Acara (BA) Fisik',
     color: 'teal',
@@ -73,6 +79,12 @@ const TABLE_DOMAINS = {
     color: 'amber',
     icon: 'fa-calendar-check',
     desc: 'Reservasi jadwal kedatangan inbound supplier, PO, ASN, dan validasi cutoff operasional'
+  },
+  inbound_asn: {
+    domain: 'Perencanaan & Master Data',
+    color: 'amber',
+    icon: 'fa-file-circle-check',
+    desc: 'Dokumen Advance Shipping Notice (ASN) per jadwal inbound, lampiran media_objects, dan jejak pengisi'
   },
   inbound_po_templates: {
     domain: 'Surat Jalan & Template PO',

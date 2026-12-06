@@ -478,6 +478,14 @@ async function handleInboundSubmit(e) {
     try { window.GateInSpeakerAlerts.unlockAudio(); } catch (e) {}
   }
 
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showFormAlert('Mode offline tidak tersedia. Pastikan perangkat terhubung ke internet sebelum mengirim Gate-In / Gate-Out.', false);
+    if (typeof window !== 'undefined' && typeof window.updateGateOnlineRetryBanner === 'function') {
+      window.updateGateOnlineRetryBanner();
+    }
+    return;
+  }
+
   const statusMode = getEl('inputStatus').value;
   const secOfficer = (getEl('inputSecurityName').value || (currentUser ? currentUser.fullName : 'SECURITY')).toUpperCase();
 
@@ -2569,6 +2577,324 @@ async function handleCardPdfSjDoFileSelected(event) {
   if (typeof renderScheduleInboundSection === 'function') renderScheduleInboundSection();
 }
 
+// ============================================================================
+// REVISI 2: PRATINJAU PDF (SJ / ASN) DALAM MODAL SEBELUM UNDUH (GOOGLE-DRIVE STYLE)
+// ============================================================================
+let pdfPreviewModalState = {
+  isOpen: false,
+  title: 'Pratinjau Dokumen PDF',
+  subtitle: '',
+  fileName: 'Dokumen_SJ_PO_DO.pdf',
+  previewUrl: '',
+  downloadUrl: '',
+  blobUrlToRevoke: '',
+  zoom: 100,
+  status: 'idle', // 'loading' | 'ready' | 'error'
+  errorMessage: '',
+  retryFn: null
+};
+let pdfPreviewKeydownBound = false;
+
+function dataUrlToBlobUrl(dataUrl) {
+  try {
+    const str = String(dataUrl || '');
+    const match = str.match(/^data:([^;,]+)?(;base64)?,(.*)$/i);
+    if (!match) return '';
+    const mime = match[1] || 'application/pdf';
+    const isBase64 = Boolean(match[2]);
+    const raw = match[3] || '';
+    let bytes;
+    if (isBase64) {
+      const bin = atob(raw);
+      bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } else {
+      const decoded = decodeURIComponent(raw);
+      bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    return URL.createObjectURL(blob);
+  } catch (err) {
+    console.warn('[PDF Preview] Gagal membuat Blob URL:', err);
+    return '';
+  }
+}
+
+function revokePdfPreviewBlobUrl() {
+  if (pdfPreviewModalState.blobUrlToRevoke) {
+    try {
+      URL.revokeObjectURL(pdfPreviewModalState.blobUrlToRevoke);
+    } catch (e) {}
+    pdfPreviewModalState.blobUrlToRevoke = '';
+  }
+}
+
+function ensurePdfPreviewModalElement() {
+  if (typeof document === 'undefined') return null;
+  let modal = document.getElementById('pdfDocumentPreviewModal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'pdfDocumentPreviewModal';
+  modal.className = 'fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden flex-col z-[96] animate-fadeIn';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Pratinjau Dokumen PDF');
+  modal.innerHTML = `
+    <!-- Dark Google-Drive Style Toolbar -->
+    <div class="bg-slate-900 border-b border-slate-700/80 text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 flex-wrap">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-8 h-8 rounded-lg bg-rose-600/90 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-file-pdf text-white text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="pdfPreviewTitle" class="font-extrabold text-xs sm:text-sm text-white truncate">Pratinjau Dokumen PDF</div>
+          <div id="pdfPreviewSubtitle" class="text-[10.5px] text-slate-300 truncate">Surat Jalan / PO / DO</div>
+        </div>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl px-1.5 py-1 shrink-0">
+        <button type="button" onclick="adjustPdfPreviewZoom(-25)" title="Perkecil (-)"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition">
+          <i class="fa-solid fa-magnifying-glass-minus"></i>
+        </button>
+        <select id="pdfPreviewZoomSelect" onchange="setPdfPreviewZoom(Number(this.value))" aria-label="Level Zoom PDF"
+          class="bg-slate-900 text-white text-[11px] font-mono font-bold px-2 py-1 rounded-lg border border-slate-700 outline-none cursor-pointer">
+          <option value="50">50%</option>
+          <option value="75">75%</option>
+          <option value="100" selected>100%</option>
+          <option value="125">125%</option>
+          <option value="150">150%</option>
+          <option value="200">200%</option>
+        </select>
+        <button type="button" onclick="adjustPdfPreviewZoom(25)" title="Perbesar (+)"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer transition">
+          <i class="fa-solid fa-magnifying-glass-plus"></i>
+        </button>
+        <button type="button" onclick="setPdfPreviewZoom(100)" title="Reset Zoom (0)"
+          class="px-2 h-7 rounded-lg hover:bg-slate-700 text-slate-300 text-[10.5px] font-bold cursor-pointer transition hidden sm:inline-flex items-center">
+          Reset
+        </button>
+      </div>
+
+      <!-- Actions: Unduh Sadar, Buka Tab Baru, Tutup -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btnPdfPreviewDownload" onclick="triggerPdfPreviewDownload()"
+          class="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs">
+          <i class="fa-solid fa-download"></i>
+          <span>Unduh</span>
+        </button>
+        <a id="btnPdfPreviewOpenTab" href="#" target="_blank" rel="noopener noreferrer"
+          class="h-8 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition hidden sm:inline-flex items-center gap-1.5"
+          title="Buka di Tab Baru">
+          <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+        </a>
+        <button type="button" onclick="closePdfDocumentPreviewModal()" title="Tutup Pratinjau (Esc)"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 flex items-center justify-center text-base font-bold cursor-pointer transition">
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable PDF Canvas -->
+    <div id="pdfPreviewStage" class="flex-1 overflow-auto bg-slate-800/95 p-3 sm:p-5 flex justify-center items-start custom-scrollbar" onclick="if(event.target===this) closePdfDocumentPreviewModal()"></div>
+  `;
+  document.body.appendChild(modal);
+
+  if (!pdfPreviewKeydownBound) {
+    pdfPreviewKeydownBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (!pdfPreviewModalState.isOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePdfDocumentPreviewModal();
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        adjustPdfPreviewZoom(25);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        adjustPdfPreviewZoom(-25);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setPdfPreviewZoom(100);
+      }
+    });
+  }
+
+  return modal;
+}
+
+function renderPdfPreviewModalState() {
+  const modal = ensurePdfPreviewModalElement();
+  if (!modal) return;
+
+  const titleEl = document.getElementById('pdfPreviewTitle');
+  const subEl = document.getElementById('pdfPreviewSubtitle');
+  const zoomSel = document.getElementById('pdfPreviewZoomSelect');
+  const dlBtn = document.getElementById('btnPdfPreviewDownload');
+  const openTabEl = document.getElementById('btnPdfPreviewOpenTab');
+  const stage = document.getElementById('pdfPreviewStage');
+
+  if (titleEl) titleEl.textContent = pdfPreviewModalState.fileName || pdfPreviewModalState.title || 'Pratinjau Dokumen PDF';
+  if (subEl) subEl.textContent = pdfPreviewModalState.subtitle || 'Pratinjau dokumen sebelum mengunduh • Pintasan: + / - / 0 / Esc';
+  if (zoomSel) zoomSel.value = String(pdfPreviewModalState.zoom || 100);
+  const canDownload = Boolean(pdfPreviewModalState.downloadUrl || pdfPreviewModalState.previewUrl);
+  if (dlBtn) dlBtn.disabled = !canDownload;
+  if (openTabEl) {
+    if (pdfPreviewModalState.previewUrl) {
+      openTabEl.href = pdfPreviewModalState.previewUrl;
+      openTabEl.classList.remove('pointer-events-none', 'opacity-40');
+    } else {
+      openTabEl.href = '#';
+      openTabEl.classList.add('pointer-events-none', 'opacity-40');
+    }
+  }
+
+  if (!stage) return;
+
+  if (pdfPreviewModalState.status === 'loading') {
+    stage.innerHTML = `
+      <div class="my-auto py-16 px-6 rounded-2xl bg-slate-900/90 border border-slate-700 text-center max-w-md w-full space-y-3 shadow-2xl">
+        <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+        </div>
+        <div class="text-sm font-extrabold text-white">Menyiapkan Pratinjau PDF...</div>
+        <p class="text-xs text-slate-300">Mohon tunggu sebentar, dokumen sedang dimuat untuk pratinjau aman sebelum diunduh.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (pdfPreviewModalState.status === 'error') {
+    stage.innerHTML = `
+      <div class="my-auto py-8 px-6 rounded-2xl bg-slate-900 border border-rose-500/40 text-center max-w-md w-full space-y-3 shadow-2xl">
+        <div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="text-sm font-extrabold text-white">Pratinjau Dokumen Gagal Dimuat</div>
+        <p class="text-xs text-slate-300 leading-relaxed">${opsSafeEscapeHtml(pdfPreviewModalState.errorMessage || 'Berkas PDF tidak dapat ditampilkan saat ini.')}</p>
+        <div class="pt-2 flex items-center justify-center gap-2 flex-wrap">
+          ${typeof pdfPreviewModalState.retryFn === 'function' ? `
+            <button type="button" onclick="retryPdfPreviewLoad()"
+              class="px-4 py-2 rounded-xl bg-[#0077d8] hover:bg-sky-500 text-white font-extrabold text-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-rotate-right"></i> Coba Lagi
+            </button>
+          ` : ''}
+          ${canDownload ? `
+            <button type="button" onclick="triggerPdfPreviewDownload()"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-download"></i> Unduh Berkas
+            </button>
+          ` : ''}
+          <button type="button" onclick="closePdfDocumentPreviewModal()"
+            class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold text-xs cursor-pointer">
+            Tutup
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const zoomPct = Math.min(200, Math.max(50, Number(pdfPreviewModalState.zoom) || 100));
+  const widthPx = Math.round(900 * (zoomPct / 100));
+  const heightPx = Math.max(680, Math.round(1080 * (zoomPct / 100)));
+  const viewerUrl = pdfPreviewModalState.previewUrl.includes('#')
+    ? pdfPreviewModalState.previewUrl
+    : `${pdfPreviewModalState.previewUrl}#toolbar=0&navpanes=0&zoom=${zoomPct}`;
+
+  stage.innerHTML = `
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-700 overflow-hidden shrink-0 transition-all duration-150"
+      style="width: min(100%, ${widthPx}px); min-width: ${Math.min(widthPx, 320)}px; height: ${heightPx}px;">
+      <iframe id="pdfPreviewIframe" src="${oxyEscapeHtml(viewerUrl)}" title="${opsSafeEscapeHtml(pdfPreviewModalState.fileName || 'Pratinjau PDF')}"
+        class="w-full h-full border-0 bg-white"></iframe>
+    </div>
+  `;
+}
+
+function openPdfDocumentPreviewModal(opts = {}) {
+  const modal = ensurePdfPreviewModalElement();
+  if (!modal) return;
+  if (opts.previewUrl && opts.previewUrl !== pdfPreviewModalState.blobUrlToRevoke) {
+    revokePdfPreviewBlobUrl();
+  }
+  pdfPreviewModalState = {
+    isOpen: true,
+    title: opts.title || 'Pratinjau Dokumen PDF',
+    subtitle: opts.subtitle || '',
+    fileName: opts.fileName || 'Dokumen_SJ_PO_DO.pdf',
+    previewUrl: opts.previewUrl || '',
+    downloadUrl: opts.downloadUrl || opts.previewUrl || '',
+    blobUrlToRevoke: opts.blobUrlToRevoke || '',
+    zoom: Number(opts.zoom) || 100,
+    status: opts.status || (opts.previewUrl ? 'ready' : 'loading'),
+    errorMessage: opts.errorMessage || '',
+    retryFn: typeof opts.retryFn === 'function' ? opts.retryFn : null
+  };
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  renderPdfPreviewModalState();
+}
+
+function closePdfDocumentPreviewModal() {
+  const modal = document.getElementById('pdfDocumentPreviewModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  pdfPreviewModalState.isOpen = false;
+  revokePdfPreviewBlobUrl();
+}
+
+function setPdfPreviewZoom(zoomPercent) {
+  const clamped = Math.min(200, Math.max(50, Number(zoomPercent) || 100));
+  pdfPreviewModalState.zoom = clamped;
+  if (pdfPreviewModalState.isOpen && pdfPreviewModalState.status === 'ready') {
+    renderPdfPreviewModalState();
+  }
+}
+
+function adjustPdfPreviewZoom(delta) {
+  const steps = [50, 75, 100, 125, 150, 200];
+  const current = Number(pdfPreviewModalState.zoom) || 100;
+  let idx = steps.findIndex(v => v >= current);
+  if (idx === -1) idx = steps.length - 1;
+  const nextIdx = Math.min(steps.length - 1, Math.max(0, idx + (delta > 0 ? 1 : -1)));
+  setPdfPreviewZoom(steps[nextIdx]);
+}
+
+function retryPdfPreviewLoad() {
+  if (typeof pdfPreviewModalState.retryFn === 'function') {
+    pdfPreviewModalState.retryFn();
+  }
+}
+
+function triggerPdfPreviewDownload() {
+  const url = pdfPreviewModalState.downloadUrl || pdfPreviewModalState.previewUrl;
+  const fileName = pdfPreviewModalState.fileName || 'Dokumen_SJ_PO_DO.pdf';
+  if (!url) {
+    alert('Berkas PDF belum siap untuk diunduh.');
+    return;
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (typeof showCustomToast === 'function') {
+      showCustomToast(`Berhasil mengunduh ${fileName}`, true);
+    }
+  } catch (err) {
+    console.error('Gagal mengunduh PDF dari pratinjau:', err);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
 async function downloadRecordPdfSjDo(recordId) {
   let r = findRecordByIdRobust(recordId);
   if (!r) {
@@ -2581,25 +2907,6 @@ async function downloadRecordPdfSjDo(recordId) {
     return;
   }
 
-  if (typeof showCustomToast === 'function') {
-    showCustomToast(`Menyiapkan file PDF SJ/PO/DO (${oxyEscapeHtml(r.noPolisi)})...`, true);
-  }
-
-  let pdfDataUrl = isFromFormState ? unloadingPhotosState.pdf5 : r.pdfSjDoData;
-  if (r.pdfDriveUrl && (!pdfDataUrl || !String(pdfDataUrl).startsWith('data:'))) {
-    window.open(r.pdfDriveUrl, '_blank');
-    return;
-  }
-  if ((!pdfDataUrl || !String(pdfDataUrl).startsWith('data:')) && typeof ensureRecordPdfSjLoaded === 'function') {
-    r = await ensureRecordPdfSjLoaded(r.id) || r;
-    pdfDataUrl = r.pdfSjDoData;
-  }
-
-  if (!pdfDataUrl || !String(pdfDataUrl).startsWith('data:')) {
-    alert('File PDF SJ/PO/DO sedang tidak dapat dimuat dari Cloud DB 10. Periksa koneksi internet Anda.');
-    return;
-  }
-
   const cleanPlate = String(r.noPolisi || 'ARMADA').replace(/[^A-Z0-9]/gi, '_');
   const cleanSupp = String(r.namaSupplier || 'SUPPLIER').replace(/[^A-Z0-9]/gi, '_').substring(0, 24);
   const rawName = (isFromFormState ? unloadingPhotosState.pdf5FileName : r.pdfSjDoFileName) || 'Dokumen_SJ_PO_DO.pdf';
@@ -2607,20 +2914,115 @@ async function downloadRecordPdfSjDo(recordId) {
   const finalFileName = safeBaseName.toLowerCase().endsWith('.pdf')
     ? `SJ_PO_DO_${r.noAntrian || '001'}_${cleanPlate}_${safeBaseName}`
     : `SJ_PO_DO_${r.tanggal || getTodayDateStr()}_${r.noAntrian || '001'}_${cleanPlate}_${cleanSupp}.pdf`;
+  const subtitle = `#${r.noAntrian || '-'} • ${r.noPolisi || '-'} • ${r.namaSupplier || '-'}`;
+
+  openPdfDocumentPreviewModal({
+    title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+    subtitle,
+    fileName: finalFileName,
+    status: 'loading',
+    retryFn: () => downloadRecordPdfSjDo(recordId)
+  });
 
   try {
-    const a = document.createElement('a');
-    a.href = pdfDataUrl;
-    a.download = finalFileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    if (typeof showCustomToast === 'function') {
-      showCustomToast(`Berhasil mengunduh ${finalFileName}`, true);
+    // 1. Jika data PDF lokal/form sudah tersedia, langsung tampilkan lewat Blob URL
+    let pdfDataUrl = isFromFormState ? unloadingPhotosState.pdf5 : r.pdfSjDoData;
+    if (pdfDataUrl && String(pdfDataUrl).startsWith('data:')) {
+      const blobUrl = dataUrlToBlobUrl(pdfDataUrl);
+      if (blobUrl) {
+        openPdfDocumentPreviewModal({
+          title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+          subtitle,
+          fileName: finalFileName,
+          previewUrl: blobUrl,
+          downloadUrl: blobUrl,
+          blobUrlToRevoke: blobUrl,
+          status: 'ready',
+          retryFn: () => downloadRecordPdfSjDo(recordId)
+        });
+        return;
+      }
     }
+
+    // 2. Prioritaskan tautan pratinjau sementara dari backend API (/api/documents/surat-jalan/:id/preview)
+    if (typeof fetchNoCache === 'function' || typeof fetch === 'function') {
+      try {
+        const fetcher = typeof fetchNoCache === 'function' ? fetchNoCache : fetch;
+        const apiRes = await fetcher(`/api/documents/surat-jalan/${encodeURIComponent(r.id)}/preview`);
+        if (apiRes && apiRes.ok) {
+          const apiPayload = await apiRes.json().catch(() => null);
+          if (apiPayload && apiPayload.success && apiPayload.data && apiPayload.data.previewUrl) {
+            openPdfDocumentPreviewModal({
+              title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+              subtitle,
+              fileName: apiPayload.data.fileName || finalFileName,
+              previewUrl: apiPayload.data.previewUrl,
+              downloadUrl: apiPayload.data.downloadUrl || apiPayload.data.previewUrl,
+              status: 'ready',
+              retryFn: () => downloadRecordPdfSjDo(recordId)
+            });
+            return;
+          }
+        }
+      } catch (apiErr) {
+        console.warn('[PDF Preview] Fallback ke loader PDF lokal:', apiErr);
+      }
+    }
+
+    // 3. Fallback ke ensureRecordPdfSjLoaded (DB 10) -> Blob URL
+    if ((!pdfDataUrl || !String(pdfDataUrl).startsWith('data:')) && typeof ensureRecordPdfSjLoaded === 'function') {
+      r = await ensureRecordPdfSjLoaded(r.id) || r;
+      pdfDataUrl = r.pdfSjDoData;
+    }
+
+    if (pdfDataUrl && String(pdfDataUrl).startsWith('data:')) {
+      const blobUrl = dataUrlToBlobUrl(pdfDataUrl);
+      if (blobUrl) {
+        openPdfDocumentPreviewModal({
+          title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+          subtitle,
+          fileName: finalFileName,
+          previewUrl: blobUrl,
+          downloadUrl: blobUrl,
+          blobUrlToRevoke: blobUrl,
+          status: 'ready',
+          retryFn: () => downloadRecordPdfSjDo(recordId)
+        });
+        return;
+      }
+    }
+
+    if (r.pdfDriveUrl) {
+      openPdfDocumentPreviewModal({
+        title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+        subtitle,
+        fileName: finalFileName,
+        previewUrl: r.pdfDriveUrl,
+        downloadUrl: r.pdfDriveUrl,
+        status: 'ready',
+        retryFn: () => downloadRecordPdfSjDo(recordId)
+      });
+      return;
+    }
+
+    openPdfDocumentPreviewModal({
+      title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+      subtitle,
+      fileName: finalFileName,
+      status: 'error',
+      errorMessage: 'File PDF SJ/PO/DO sedang tidak dapat dimuat dari server. Periksa koneksi Anda lalu klik Coba Lagi.',
+      retryFn: () => downloadRecordPdfSjDo(recordId)
+    });
   } catch (err) {
-    console.error('Gagal mengunduh PDF SJ/PO/DO:', err);
-    alert('Gagal mengunduh file PDF SJ/PO/DO.');
+    console.error('Gagal membuka pratinjau PDF SJ/PO/DO:', err);
+    openPdfDocumentPreviewModal({
+      title: `Pratinjau Surat Jalan (${r.noPolisi || '-'})`,
+      subtitle,
+      fileName: finalFileName,
+      status: 'error',
+      errorMessage: (err && err.message) || 'Terjadi kendala saat menyiapkan pratinjau PDF SJ/PO/DO.',
+      retryFn: () => downloadRecordPdfSjDo(recordId)
+    });
   }
 }
 
@@ -3228,12 +3630,40 @@ function buildFuSellerAndSlaActionHtml(r) {
           const subDone = Boolean(s.isDone);
           const tCode = s.ticketCode || ('#TKT-' + String(idx + 1).padStart(3, '0'));
           const tId = s.ticketId || s.id || ('TKT-' + (idx + 1));
+          const canOpenDisc = typeof canCurrentUserViewFeedbackInbound === 'function' ? canCurrentUserViewFeedbackInbound() : true;
+          if (!subDone) {
+            return `
+            <div class="p-2 rounded-lg border bg-orange-50/40 border-orange-200 text-[11px] flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono font-extrabold text-[10.5px] px-2 py-0.5 rounded bg-orange-600 text-white">
+                  ${opsSafeEscapeHtml(tCode)}
+                </span>
+                <span class="bg-amber-100 text-amber-800 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-1">
+                  <i class="fa-solid fa-clock"></i> Follow Up
+                </span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                ${canOpenDisc ? `
+                  <button type="button" onclick="openFeedbackInboundForRecord('${r.id}', '${opsSafeEscapeHtml(tId)}')"
+                    class="bg-[#1d236e] hover:bg-[#0077d8] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer transition">
+                    <i class="fa-solid fa-comments"></i> Buka Ruang Diskusi
+                  </button>
+                ` : ''}
+                ${canDoneFu ? `
+                  <button type="button" onclick="handleCompleteIndividualFu('${oxyEscapeJsAttr(r.id)}', ${idx})"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-[9.5px] font-extrabold px-2 py-1 rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer transition">
+                    <i class="fa-solid fa-check"></i> Done FU
+                  </button>
+                ` : ''}
+              </div>
+            </div>`;
+          }
           const msgCount = Array.isArray(s.messages) ? s.messages.length : 1;
           return `
-          <div class="p-2 rounded-lg border ${subDone ? 'bg-emerald-50/50 border-emerald-200' : 'bg-orange-50/40 border-orange-200'} text-[11px] space-y-1">
+          <div class="p-2 rounded-lg border bg-emerald-50/50 border-emerald-200 text-[11px] space-y-1">
             <div class="flex items-center justify-between gap-1.5 flex-wrap">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-mono font-extrabold text-[10px] px-1.5 py-0.5 rounded ${subDone ? 'bg-emerald-700 text-white' : 'bg-orange-600 text-white'}">
+                <span class="font-mono font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-emerald-700 text-white">
                   ${opsSafeEscapeHtml(tCode)}
                 </span>
                 <span class="font-bold text-slate-800">${opsSafeEscapeHtml(s.kolom || s.kategoriKendala || '-')}</span>
@@ -3244,21 +3674,9 @@ function buildFuSellerAndSlaActionHtml(r) {
                   class="bg-[#1d236e] hover:bg-[#0077d8] text-white text-[9px] font-extrabold px-2 py-0.5 rounded shadow-2xs flex items-center gap-1 cursor-pointer transition">
                   <i class="fa-solid fa-comments"></i> Chat (${msgCount})
                 </button>
-                ${subDone ? `
-                  <span class="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-1">
-                    <i class="fa-solid fa-circle-check"></i> Done Feedback
-                  </span>
-                ` : `
-                  <span class="bg-amber-100 text-amber-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-1">
-                    <i class="fa-solid fa-clock"></i> Waiting Feedback
-                  </span>
-                  ${canDoneFu ? `
-                    <button type="button" onclick="handleCompleteIndividualFu('${oxyEscapeJsAttr(r.id)}', ${idx})"
-                      class="bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-extrabold px-2 py-0.5 rounded shadow-2xs flex items-center gap-1 cursor-pointer transition">
-                      <i class="fa-solid fa-check"></i> Done FU
-                    </button>
-                  ` : ''}
-                `}
+                <span class="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-1">
+                  <i class="fa-solid fa-circle-check"></i> Done Feedback
+                </span>
                 <button type="button" onclick="handleDeleteIndividualFu('${oxyEscapeJsAttr(r.id)}', ${idx})"
                   class="text-rose-600 hover:text-rose-800 hover:bg-rose-100 p-1 rounded text-[10px] transition cursor-pointer"
                   title="Hapus ${opsSafeEscapeHtml(tCode)}">
@@ -3275,10 +3693,8 @@ function buildFuSellerAndSlaActionHtml(r) {
               </div>
               <div>
                 <span class="text-slate-400 block text-[9px]">Done Feedback:</span>
-                ${subDone ? `
-                  <strong class="text-emerald-700">${opsSafeEscapeHtml(s.waktuDoneFeedback || '-')}</strong>
-                  <span class="text-slate-500 font-sans">(${opsSafeEscapeHtml(s.petugasDoneFeedback || '-')})</span>
-                ` : `<span class="text-amber-700 font-sans italic font-semibold">Menunggu Feedback...</span>`}
+                <strong class="text-emerald-700">${opsSafeEscapeHtml(s.waktuDoneFeedback || '-')}</strong>
+                <span class="text-slate-500 font-sans">(${opsSafeEscapeHtml(s.petugasDoneFeedback || '-')})</span>
               </div>
             </div>
 
@@ -3286,7 +3702,7 @@ function buildFuSellerAndSlaActionHtml(r) {
               <span class="font-bold text-slate-500">Catatan Kendala:</span> ${opsSafeEscapeHtml(s.catatan || '-')}
             </div>
 
-            ${subDone && s.catatanDoneFeedback ? `
+            ${s.catatanDoneFeedback ? `
               <div class="text-[10px] text-emerald-800 bg-emerald-100/50 p-1 rounded border border-emerald-200">
                 <span class="font-bold">Hasil Feedback:</span> ${opsSafeEscapeHtml(s.catatanDoneFeedback)}
               </div>
@@ -3317,13 +3733,13 @@ function buildFuSellerAndSlaActionHtml(r) {
           </span>
           <span class="font-mono font-bold px-2 py-0.5 rounded bg-white border text-[10px]">${slaFu.durationText || '00:00:00'}</span>
         </div>
-        ${hasAnySubmission ? `
+        ${isDoneFu ? `
         <div class="text-slate-700">
           <strong>Kasus Terakhir:</strong> ${opsSafeEscapeHtml(r.kolomFuSeller || '-')} &bull; <strong>Catatan:</strong> ${opsSafeEscapeHtml(r.catatanFuSeller || '-')}
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10px] font-mono text-slate-600 bg-white/80 p-1.5 rounded-lg border border-slate-200/70">
           <div><span class="text-slate-400 block">Timestamp FU Pertama:</span><strong class="text-orange-700">${r.waktuFuSeller || '-'}</strong></div>
-          <div><span class="text-slate-400 block">Timestamp Done Terakhir:</span><strong class="text-emerald-700">${r.waktuDoneFeedback || (hasAnySubmission ? 'Masih Ada Gantung' : '-')}</strong></div>
+          <div><span class="text-slate-400 block">Timestamp Done Terakhir:</span><strong class="text-emerald-700">${r.waktuDoneFeedback || '-'}</strong></div>
         </div>` : ''}
         ${submissionHistory}
         ${isDoneFu && r.catatanDoneFeedback ? `<div class="text-[10px] text-emerald-800"><strong>Hasil Feedback Terakhir:</strong> ${opsSafeEscapeHtml(r.catatanDoneFeedback)} (${opsSafeEscapeHtml(r.petugasDoneFeedback || '-')})</div>` : ''}
@@ -4637,7 +5053,7 @@ function renderFeedbackInboundChatModal() {
   const activeSub = subs[activeIdx];
   const activeTCode = activeSub.ticketCode || ('#TKT-' + String(activeIdx + 1).padStart(3, '0'));
   const activeTId = activeSub.ticketId || activeSub.id || ('TKT-' + (activeIdx + 1));
-  const isTicketDone = Boolean(activeSub.isDone || activeSub.status === 'DONE');
+  const isTicketDone = isFeedbackTicketLocked(activeSub, r);
 
   if (ticketListEl) {
     ticketListEl.innerHTML = subs.map((s, idx) => {
@@ -4698,7 +5114,7 @@ function renderFeedbackInboundChatModal() {
             <span class="font-mono font-extrabold text-xs px-2 py-0.5 rounded-lg ${isTicketDone ? 'bg-emerald-700 text-white' : 'bg-orange-600 text-white'}">${opsSafeEscapeHtml(activeTCode)}</span>
             <span class="font-extrabold text-xs sm:text-sm text-[#141952]">${opsSafeEscapeHtml(activeSub.kolom || activeSub.kategoriKendala || '-')}</span>
             <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase ${isTicketDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-orange-100 text-orange-800 border border-orange-300'}">
-              ${isTicketDone ? '✓ DONE' : '● OPEN'}
+              ${isTicketDone ? '<i class="fa-solid fa-lock mr-1 text-[8.5px]"></i>DONE FEEDBACK / TICKET CLOSED' : '● OPEN'}
             </span>
           </div>
           <div class="text-[11px] text-slate-600 flex items-center gap-2 flex-wrap">
@@ -4823,10 +5239,88 @@ function renderFeedbackInboundChatModal() {
     }, 30);
   }
 
+  const lockedBannerEl = getEl('feedbackChatLockedBanner');
+  const lockedTitleEl = getEl('feedbackChatLockedTitle');
+  const lockedMetaEl = getEl('feedbackChatLockedMeta');
+  const msgInputEl = getEl('feedbackChatMessageInput');
+  const photoInputEl = getEl('feedbackChatPhotoInput');
+  const photoLabelEl = getEl('feedbackChatPhotoLabel');
+  const submitBtnEl = getEl('feedbackChatSubmitBtn');
+
+  if (lockedBannerEl) {
+    if (isTicketDone) {
+      const closedTime = activeSub.waktuDoneFeedback || activeSub.closedAt || r.waktuDoneFeedback || '-';
+      const closedActor = activeSub.petugasDoneFeedback || activeSub.closedByName || activeSub.closedBy || r.petugasDoneFeedback || '-';
+      if (lockedTitleEl) {
+        lockedTitleEl.textContent = 'Tiket sudah ditutup — balasan tidak dapat dikirim';
+      }
+      if (lockedMetaEl) {
+        lockedMetaEl.innerHTML = `Ditutup pada <strong class="font-mono">${opsSafeEscapeHtml(closedTime)}</strong> oleh <strong>${opsSafeEscapeHtml(closedActor)}</strong> &bull; Riwayat percakapan dan lampiran lama tetap dapat dibaca.`;
+      }
+      lockedBannerEl.classList.remove('hidden');
+    } else {
+      lockedBannerEl.classList.add('hidden');
+    }
+  }
+
   if (inputFormEl) {
     inputFormEl.classList.toggle('hidden', !canReplyChat);
   }
+  if (msgInputEl) {
+    msgInputEl.disabled = isTicketDone || !canReplyChat;
+    msgInputEl.placeholder = isTicketDone
+      ? 'Tiket sudah ditutup — balasan tidak dapat dikirim'
+      : 'Ketik pesan diskusi atau keputusan penanganan kendala...';
+    msgInputEl.classList.toggle('bg-slate-100', isTicketDone);
+    msgInputEl.classList.toggle('text-slate-400', isTicketDone);
+    msgInputEl.classList.toggle('cursor-not-allowed', isTicketDone);
+    if (isTicketDone) {
+      msgInputEl.value = '';
+      msgInputEl.style.height = 'auto';
+    }
+  }
+  if (photoInputEl) {
+    photoInputEl.disabled = isTicketDone || !canReplyChat;
+  }
+  if (photoLabelEl) {
+    photoLabelEl.classList.toggle('opacity-50', isTicketDone);
+    photoLabelEl.classList.toggle('pointer-events-none', isTicketDone);
+    photoLabelEl.classList.toggle('cursor-not-allowed', isTicketDone);
+    photoLabelEl.title = isTicketDone ? 'Tiket terkunci — tidak dapat melampirkan foto' : 'Lampirkan Foto Bukti';
+  }
+  if (submitBtnEl) {
+    submitBtnEl.disabled = isTicketDone || !canReplyChat;
+    if (isTicketDone) {
+      submitBtnEl.className = 'h-10 px-4 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-xs transition flex items-center gap-1.5 cursor-not-allowed shrink-0';
+      submitBtnEl.innerHTML = '<i class="fa-solid fa-lock"></i><span>Terkunci</span>';
+    } else {
+      submitBtnEl.className = 'h-10 px-4 rounded-xl bg-[#0077d8] hover:bg-[#1d236e] text-white font-extrabold text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs';
+      submitBtnEl.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Kirim</span>';
+    }
+  }
+  if (isTicketDone && currentFeedbackChatPhotos.length > 0) {
+    currentFeedbackChatPhotos = [];
+  }
   renderFeedbackChatPendingPhotosUI();
+}
+
+function isFeedbackTicketLocked(sub, record = null) {
+  if (!sub && !record) return false;
+  const subStatus = String((sub && sub.status) || '').trim().toUpperCase();
+  const hdrStatus = String((record && record.fuSellerCase && record.fuSellerCase.status) || '').trim().toUpperCase();
+  return Boolean(
+    (sub && (
+      sub.isDone ||
+      subStatus === 'DONE' ||
+      subStatus === 'CLOSED' ||
+      subStatus === 'DONE_FEEDBACK' ||
+      subStatus === 'TICKET_CLOSED'
+    )) ||
+    hdrStatus === 'DONE' ||
+    hdrStatus === 'CLOSED' ||
+    hdrStatus === 'DONE_FEEDBACK' ||
+    hdrStatus === 'TICKET_CLOSED'
+  );
 }
 
 function renderFeedbackChatPendingPhotosUI() {
@@ -4857,6 +5351,18 @@ function removeFeedbackChatPendingPhoto(idx) {
 }
 
 function handleFeedbackChatPhotoSelected(event) {
+  const r = findRecordByIdRobust(activeFeedbackChatRecordId);
+  if (r) {
+    const subs = getFuSellerSubmissions(r);
+    const activeSub = subs.find((s, i) => String(s.ticketId || s.id || ('TKT-' + (i + 1))) === String(activeFeedbackChatTicketId)) || subs[0];
+    if (isFeedbackTicketLocked(activeSub, r)) {
+      if (event && event.target) event.target.value = '';
+      if (typeof showCustomToast === 'function') {
+        showCustomToast('Tiket sudah ditutup — balasan dan lampiran tidak dapat dikirim.', false);
+      }
+      return;
+    }
+  }
   const files = Array.from(event.target.files || []);
   if (!files.length) return;
   let remaining = files.length;
@@ -4907,6 +5413,16 @@ async function handleSendFeedbackChatMessage(event) {
   let activeIdx = subs.findIndex((s, i) => String(s.ticketId || s.id || ('TKT-' + (i + 1))) === String(activeFeedbackChatTicketId));
   if (activeIdx === -1) activeIdx = 0;
   const targetSub = subs[activeIdx];
+  if (isFeedbackTicketLocked(targetSub, r)) {
+    currentFeedbackChatPhotos = [];
+    renderFeedbackInboundChatModal();
+    if (typeof showCustomToast === 'function') {
+      showCustomToast('Tiket sudah ditutup — balasan tidak dapat dikirim.', false);
+    } else {
+      alert('Tiket sudah ditutup — balasan tidak dapat dikirim.');
+    }
+    return;
+  }
   const msgInput = getEl('feedbackChatMessageInput');
   const textVal = (msgInput ? msgInput.value : '').trim();
 
@@ -4970,7 +5486,20 @@ async function handleSendFeedbackChatMessage(event) {
       saveFuTicketToDB11(r.id, targetSub).catch(() => null);
     }
     if (typeof saveFuChatMessageToDB11 === 'function') {
-      saveFuChatMessageToDB11(r.id, tId, newMsg).catch(() => null);
+      const db11Res = await saveFuChatMessageToDB11(r.id, tId, newMsg).catch(() => null);
+      if (db11Res && db11Res.locked) {
+        targetSub.messages = (targetSub.messages || []).filter(m => String(m.messageId || m.id) !== String(msgId));
+        targetSub.isDone = true;
+        targetSub.status = 'DONE';
+        renderFeedbackInboundChatModal();
+        const lockMsg = db11Res.message || 'Tiket sudah ditutup — balasan tidak dapat dikirim.';
+        if (typeof showCustomToast === 'function') {
+          showCustomToast(lockMsg, false);
+        } else {
+          alert(lockMsg);
+        }
+        return;
+      }
     }
   } catch (err) {
     console.warn('[Feedback Chat] Gagal sinkron pesan ke server:', err);
@@ -5008,6 +5537,14 @@ if (typeof window !== 'undefined') {
   window.handleFeedbackChatPhotoSelected = handleFeedbackChatPhotoSelected;
   window.removeFeedbackChatPendingPhoto = removeFeedbackChatPendingPhoto;
   window.handleSendFeedbackChatMessage = handleSendFeedbackChatMessage;
+  window.isFeedbackTicketLocked = isFeedbackTicketLocked;
+  window.openPdfDocumentPreviewModal = openPdfDocumentPreviewModal;
+  window.closePdfDocumentPreviewModal = closePdfDocumentPreviewModal;
+  window.setPdfPreviewZoom = setPdfPreviewZoom;
+  window.adjustPdfPreviewZoom = adjustPdfPreviewZoom;
+  window.retryPdfPreviewLoad = retryPdfPreviewLoad;
+  window.triggerPdfPreviewDownload = triggerPdfPreviewDownload;
+  window.downloadRecordPdfSjDo = downloadRecordPdfSjDo;
 }
 
 if (typeof window !== 'undefined') {

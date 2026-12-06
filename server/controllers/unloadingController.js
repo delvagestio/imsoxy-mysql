@@ -197,6 +197,7 @@ export async function deleteUnloading(req, res) {
   try {
     const { id } = req.params;
     await withTransaction(async (conn) => {
+      await conn.execute("DELETE FROM media_objects WHERE ref_id = ? AND ref_type = 'unloading_photo'", [id]);
       await conn.execute('DELETE FROM inbound_photos_unloading WHERE inbound_id = ?', [id]);
       await conn.execute('DELETE FROM inbound_unloading WHERE inbound_id = ?', [id]);
     });

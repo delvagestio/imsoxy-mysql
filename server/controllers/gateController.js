@@ -81,7 +81,6 @@ export async function saveGate(req, res) {
     const createdAtMs = r.createdAtMs || now;
 
     await withTransaction(async (conn) => {
-      // 1. Simpan Inbound Gate
       await conn.execute(
         `INSERT INTO inbound_gate (
           id, no_antrian, tanggal, no_polisi, tipe_kendaraan, nama_driver, no_hp_driver,
@@ -130,7 +129,6 @@ export async function saveGate(req, res) {
         ]
       );
 
-      // 2. Update Daily Queue Sequence jika nomor antrian baru
       const cleanDate = formatDateSql(r.tanggal);
       if (cleanDate && r.noAntrian) {
         const seqVal = parseInt(r.noAntrian, 10);
@@ -146,7 +144,6 @@ export async function saveGate(req, res) {
     });
 
     const parsedSeq = parseInt(r.noAntrian, 10) || 0;
-    // Broadcast SSE realtime ke semua device
     sseHub.broadcast({
       gateUpdatedAt: updatedAtMs,
       maxDailySeqDate: r.tanggal || getWibDateStr(),
@@ -170,6 +167,7 @@ export async function deleteGate(req, res) {
     if (existing.length > 0) gateDate = existing[0].tanggal;
 
     await withTransaction(async (conn) => {
+      await conn.execute("DELETE FROM media_objects WHERE ref_id = ? AND ref_type IN ('gate_photo', 'unloading_photo')", [id]);
       await conn.execute('DELETE FROM inbound_photos_gate WHERE inbound_id = ?', [id]);
       await conn.execute('DELETE FROM inbound_photos_unloading WHERE inbound_id = ?', [id]);
       await conn.execute('DELETE FROM inbound_unloading WHERE inbound_id = ?', [id]);

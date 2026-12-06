@@ -1,18 +1,17 @@
 import mysql from 'mysql2/promise';
-import dotenv from 'dotenv';
-import path from 'path';
+import { getEnv } from './env.js';
+import { logger } from '../utils/logger.js';
 
-// Load .env
-dotenv.config();
+const env = getEnv();
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'database_imsoxycom',
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME,
   waitForConnections: true,
-  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '20', 10),
+  connectionLimit: env.DB_CONNECTION_LIMIT,
   maxIdle: 10,
   idleTimeout: 60000,
   queueLimit: 0,
@@ -23,21 +22,20 @@ const pool = mysql.createPool({
   dateStrings: true // Jaga string datetime WIB tanpa konversi timezone UTC
 });
 
-// Verifikasi koneksi saat server boot
 export async function testConnection() {
+  const dbName = env.DB_NAME;
   try {
     const conn = await pool.getConnection();
     await conn.query('SET NAMES utf8mb4');
     conn.release();
-    console.log('✅ [MySQL] Koneksi Database database_imsoxycom BERHASIL terhubung!');
+    logger.info({ dbName }, 'Koneksi Database MySQL berhasil terhubung');
     return true;
   } catch (err) {
-    console.error('❌ [MySQL] Gagal terhubung ke Database:', err.message);
+    logger.error({ dbName, err: err.message }, 'Gagal terhubung ke Database MySQL');
     return false;
   }
 }
 
-// Health check cepat tanpa overhead DDL
 export async function checkHealth(timeoutMs = 2500) {
   let timer;
   try {
@@ -52,7 +50,7 @@ export async function checkHealth(timeoutMs = 2500) {
       } finally {
         conn.release();
       }
-    })();
+    })().catch(() => false);
     const ok = await Promise.race([checkPromise, timeoutPromise]);
     return { ok: Boolean(ok) };
   } catch (err) {
@@ -62,19 +60,16 @@ export async function checkHealth(timeoutMs = 2500) {
   }
 }
 
-// Helper query umum
 export async function query(sql, params = []) {
   const [rows] = await pool.query(sql, params);
   return rows;
 }
 
-// Helper execute (INSERT/UPDATE/DELETE)
 export async function execute(sql, params = []) {
   const [result] = await pool.execute(sql, params);
   return result;
 }
 
-// Helper transaksi aman
 export async function withTransaction(callback) {
   const connection = await pool.getConnection();
   await connection.beginTransaction();

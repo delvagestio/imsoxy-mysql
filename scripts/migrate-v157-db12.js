@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import pool, { query, execute, testConnection } from '../server/config/database.js';
-import { hashPasswordScrypt } from '../server/utils/authSecurity.js';
+import { hashPasswordArgon2id } from '../server/utils/authSecurity.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

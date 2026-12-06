@@ -1,6 +1,6 @@
 import { query, execute } from '../config/database.js';
+import { logger } from '../utils/logger.js';
 
-// Helper tanggal WIB (Asia/Jakarta, UTC+7)
 export function getWibDateStr(d = new Date()) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
@@ -26,8 +26,7 @@ class SseHub {
       lastAction: 'SYSTEM_BOOT'
     };
 
-    // Load state awal dari MySQL system_meta_sync & daily_queue_sequence
-    this.initMetaFromDb().catch(e => console.warn('[SSE] Init Meta warning:', e.message));
+    this.initMetaFromDb().catch(e => logger.warn({ err: e.message }, '[SSE] Init Meta warning'));
 
     // Keep-alive heartbeat setiap 25 detik
     this.heartbeatTimer = setInterval(() => {
@@ -66,7 +65,7 @@ class SseHub {
       this.currentMeta.maxDailySeqDate = today;
       this.currentMeta.maxDailySeqVal = Math.max(dbSeq, actualMax);
     } catch (err) {
-      console.warn('[SSE] Init from DB skipped:', err.message);
+      logger.warn({ err: err.message }, '[SSE] Init from DB skipped');
     }
   }
 
@@ -77,7 +76,6 @@ class SseHub {
     res.setHeader('X-Accel-Buffering', 'no'); // Nginx / reverse proxy support
     res.flushHeaders?.();
 
-    // Kirim event pertama saat terkoneksi
     const initialPayload = `data: ${JSON.stringify(this.currentMeta)}\n\n`;
     res.write(initialPayload);
 
@@ -147,7 +145,7 @@ class SseHub {
         );
       }
     } catch (e) {
-      console.warn('[SSE] Failed to persist meta to DB:', e.message);
+      logger.warn({ err: e.message }, '[SSE] Failed to persist meta to DB');
     }
   }
 
@@ -164,6 +162,21 @@ class SseHub {
       this.initMetaFromDb().catch(() => {});
     }
     return { ...this.currentMeta };
+  }
+
+  close() {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    for (const res of this.clients) {
+      try {
+        res.end();
+      } catch {
+        // Client stream already closed
+      }
+    }
+    this.clients.clear();
   }
 }
 

@@ -1,6 +1,12 @@
-import { query, withTransaction } from '../config/database.js';
+import crypto from 'crypto';
+import { query, execute, withTransaction } from '../config/database.js';
 import sseHub from '../sse/sseHub.js';
 import { formatDateOnly } from '../utils/sqlDate.js';
+import { renderPoTemplatePdf } from '../services/poPdfRenderer.js';
+import { buildStorageKey, createPresignedGetUrl, deleteObject, getObject, putObject } from '../services/objectStorage.js';
+import { buildContentDispositionHeader } from '../services/documentPreviewService.js';
+import { upsertMediaObjectRow } from '../services/mediaRepository.js';
+import { validatePoTemplatePayload, resolvePoItemsWithMasterSku } from '../validators/poSchema.js';
 
 function formatPoItemRow(it, idx) {
   const rowNum = Number(it.row_number) || (idx + 1);
@@ -102,31 +108,22 @@ export async function getSinglePoTemplate(req, res) {
 
 export async function savePoTemplate(req, res) {
   try {
-    const po = req.body || {};
+    const validation = validatePoTemplatePayload(req.body);
+    if (!validation.ok) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        zodIssues: validation.zodIssues,
+        missingSkus: []
+      });
+    }
+
+    const po = validation.po;
+    const rawItems = validation.rawItems;
     const id = String(po.id || po.poId || req.params?.id || '').trim() || `PO-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const nomorPoAsn = String(po.nomorPoAsn || po.nomorPo || po.nomorAsn || po.nomorIn || '').trim();
     const namaPtSupplier = String(po.namaPtSupplier || po.namaSupplier || '').trim();
     const namaBrand = String(po.namaBrand || '').trim();
-
-    if (!nomorPoAsn || !namaPtSupplier || !namaBrand) {
-      return res.status(400).json({
-        success: false,
-        message: 'Nomor PO/ASN, Nama PT Supplier, dan Nama Brand wajib diisi',
-        missingSkus: []
-      });
-    }
-
-    const rawItems = Array.isArray(po.items)
-      ? po.items.filter(Boolean)
-      : (po.items && typeof po.items === 'object' ? Object.values(po.items).filter(Boolean) : []);
-
-    if (rawItems.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Daftar item SKU PO tidak boleh kosong',
-        missingSkus: []
-      });
-    }
 
     // Validasi ketat terhadap tabel master_sku
     const candidateSkuCodes = Array.from(new Set(
@@ -149,45 +146,7 @@ export async function savePoTemplate(req, res) {
       }
     }
 
-    const missingSkus = [];
-    const resolvedItems = [];
-
-    rawItems.forEach((it, idx) => {
-      const rowNumber = parseInt(it.rowNumber || it.rowNo, 10) || (idx + 1);
-      const skuCode = String(it.skuProduk || it.kodeSku || it.sku || '').trim().toUpperCase();
-      if (!skuCode) {
-        missingSkus.push({
-          rowNumber,
-          skuProduk: '(KOSONG)',
-          reason: 'Kolom SKU Produk kosong pada baris ini'
-        });
-        return;
-      }
-
-      const matched = skuMap.get(skuCode);
-      const masterDesc = matched ? String(matched.sku_deskripsi || '').trim() : '';
-      if (!matched || !masterDesc) {
-        missingSkus.push({
-          rowNumber,
-          skuProduk: skuCode,
-          reason: !matched
-            ? 'SKU Produk belum terdaftar di Master SKU'
-            : 'SKU Deskripsi masih kosong di Master SKU'
-        });
-        return;
-      }
-
-      const parsedQty = Math.max(0, parseInt(it.qty, 10) || 0);
-      resolvedItems.push({
-        rowNumber,
-        skuProduk: matched.kode_sku || skuCode,
-        skuDeskripsi: masterDesc.slice(0, 255),
-        skuVarian: matched.sku_varian ? String(matched.sku_varian).trim().slice(0, 100) : null,
-        qty: parsedQty > 0 ? parsedQty : 1,
-        basePrice: (it.basePrice !== undefined && it.basePrice !== null && String(it.basePrice).trim() !== '') ? String(it.basePrice).trim().slice(0, 64) : null,
-        tanggalKadaluarsa: (it.tanggalKadaluarsa || it.expiredDate) ? String(it.tanggalKadaluarsa || it.expiredDate).trim().slice(0, 32) : null
-      });
-    });
+    const { missingSkus, resolvedItems } = resolvePoItemsWithMasterSku(rawItems, skuMap);
 
     if (missingSkus.length > 0) {
       return res.status(400).json({
@@ -322,7 +281,16 @@ export async function savePoTemplate(req, res) {
 export async function deletePoTemplate(req, res) {
   try {
     const { id } = req.params;
+    const mediaRows = await query(
+      "SELECT storage_key FROM media_objects WHERE ref_type = 'po_template_pdf' AND ref_id = ?",
+      [id]
+    ).catch(() => []);
+    for (const m of mediaRows) {
+      await deleteObject(m.storage_key).catch(() => null);
+    }
+
     await withTransaction(async (conn) => {
+      await conn.execute("DELETE FROM media_objects WHERE ref_type = 'po_template_pdf' AND ref_id = ?", [id]);
       await conn.execute('DELETE FROM inbound_po_template_items WHERE po_template_id = ?', [id]);
       await conn.execute('DELETE FROM inbound_po_templates WHERE id = ?', [id]);
     });
@@ -336,6 +304,101 @@ export async function deletePoTemplate(req, res) {
     res.json({ success: true, message: 'Dokumen Template PO / Surat Jalan berhasil dihapus', id });
   } catch (err) {
     console.error('Error deletePoTemplate:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function renderPoPdf(req, res) {
+  try {
+    const { id } = req.params;
+    const headers = await query('SELECT * FROM inbound_po_templates WHERE id = ? LIMIT 1', [id]);
+    if (headers.length === 0) {
+      return res.status(404).json({ success: false, message: 'Dokumen Template PO / Surat Jalan tidak ditemukan' });
+    }
+    const itemRows = await query(
+      'SELECT * FROM inbound_po_template_items WHERE po_template_id = ? ORDER BY `row_number` ASC, id ASC',
+      [id]
+    );
+    const poRecord = formatPoHeaderRow(headers[0], itemRows.map((it, idx) => formatPoItemRow(it, idx)));
+    const rendered = renderPoTemplatePdf(poRecord);
+
+    const storageKey = buildStorageKey('po_template_pdf', id, 'documentPdf', 'application/pdf');
+    const stored = await putObject(storageKey, rendered.pdfBuffer, 'application/pdf');
+    const createdBy = req.authUser?.username || poRecord.createdBy || null;
+
+    await upsertMediaObjectRow({
+      refType: 'po_template_pdf',
+      refId: id,
+      slot: 'documentPdf',
+      storageKey: stored.storageKey,
+      mime: 'application/pdf',
+      bytes: stored.bytes,
+      checksumSha256: rendered.documentHash,
+      driver: stored.driver,
+      createdBy
+    });
+
+    const presigned = createPresignedGetUrl({ storageKey: stored.storageKey });
+
+    if (req.query.format === 'json') {
+      return res.json({
+        success: true,
+        data: {
+          id,
+          fileName: rendered.fileName,
+          bytes: stored.bytes,
+          contentHash: rendered.contentHash,
+          documentHash: rendered.documentHash,
+          storageKey: stored.storageKey,
+          url: presigned.url,
+          expiresAt: presigned.expiresAt
+        }
+      });
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', buildContentDispositionHeader('inline', rendered.fileName));
+    res.setHeader('Content-Length', rendered.pdfBuffer.length);
+    res.setHeader('X-Document-Hash', rendered.documentHash);
+    res.setHeader('X-Content-Hash', rendered.contentHash);
+    res.send(rendered.pdfBuffer);
+  } catch (err) {
+    console.error('Error renderPoPdf:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+export async function verifyPoPdf(req, res) {
+  try {
+    const { id } = req.params;
+    const rows = await query(
+      "SELECT storage_key, bytes, checksum_sha256 FROM media_objects WHERE ref_type = 'po_template_pdf' AND ref_id = ? AND slot = 'documentPdf' AND deleted_at IS NULL LIMIT 1",
+      [id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Arsip PDF Template PO belum dirender di server' });
+    }
+    const meta = rows[0];
+    const buf = await getObject(meta.storage_key);
+    if (!buf) {
+      return res.status(404).json({ success: false, message: 'Berkas PDF tidak ditemukan di object storage' });
+    }
+    const actualHash = crypto.createHash('sha256').update(buf).digest('hex');
+    const verified = actualHash === meta.checksum_sha256 && buf.length === Number(meta.bytes);
+
+    res.json({
+      success: true,
+      data: {
+        id,
+        verified,
+        documentHash: actualHash,
+        expectedHash: meta.checksum_sha256,
+        bytes: buf.length,
+        storageKey: meta.storage_key
+      }
+    });
+  } catch (err) {
+    console.error('Error verifyPoPdf:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 }

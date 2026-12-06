@@ -1,32 +1,42 @@
 import crypto from 'crypto';
+import argon2 from 'argon2';
 
+const ARGON2ID_PREFIX = '$argon2id$';
 const SCRYPT_PREFIX = 'scrypt$';
-const SCRYPT_KEYLEN = 64;
 const DEFAULT_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 function getTokenSecret() {
-  return process.env.AUTH_TOKEN_SECRET || process.env.IMS_WDK_B64 || 'oxy-ims-sql-hmac-v157';
+  return (
+    process.env.AUTH_TOKEN_SECRET ||
+    process.env.AUTH_SECRET ||
+    process.env.JWT_SECRET ||
+    process.env.IMS_WDK_B64 ||
+    'oxy-ims-sql-hmac-v157'
+  );
 }
 
 /**
- * Hash a plaintext password with Node crypto.scryptSync.
- * Format: scrypt$<16-byte-salt-hex>$<64-byte-key-hex>
+ * Hash a plaintext password using Argon2id.
  */
-export function hashPasswordScrypt(plain) {
+export async function hashPasswordArgon2id(plain) {
   const str = String(plain ?? '');
-  if (str.startsWith(SCRYPT_PREFIX)) {
+  if (str.startsWith(ARGON2ID_PREFIX)) {
     return str;
   }
-  const saltHex = crypto.randomBytes(16).toString('hex');
-  const derivedHex = crypto.scryptSync(str, saltHex, SCRYPT_KEYLEN).toString('hex');
-  return `${SCRYPT_PREFIX}${saltHex}$${derivedHex}`;
+  return argon2.hash(str, {
+    type: argon2.argon2id,
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1
+  });
 }
 
 /**
- * Verify a candidate plaintext password against a stored scrypt hash or legacy plaintext.
+ * Verify a candidate plaintext password against a stored Argon2id hash (or scrypt$ for upgrade).
+ * Plaintext legacy path is completely removed.
  * Returns { valid: boolean, needsUpgrade: boolean }
  */
-export function verifyPasswordScryptOrLegacy(plain, stored) {
+export async function verifyPasswordArgon2id(plain, stored) {
   if (plain === undefined || plain === null || stored === undefined || stored === null) {
     return { valid: false, needsUpgrade: false };
   }
@@ -36,6 +46,16 @@ export function verifyPasswordScryptOrLegacy(plain, stored) {
     return { valid: false, needsUpgrade: false };
   }
 
+  if (storedStr.startsWith(ARGON2ID_PREFIX)) {
+    try {
+      const valid = await argon2.verify(storedStr, plainStr);
+      return { valid, needsUpgrade: false };
+    } catch {
+      return { valid: false, needsUpgrade: false };
+    }
+  }
+
+  // Dukungan transisi hanya untuk hash scrypt$ (bukan plaintext) -> upgrade ke argon2id
   if (storedStr.startsWith(SCRYPT_PREFIX)) {
     const parts = storedStr.split('$');
     if (parts.length !== 3 || !parts[1] || !parts[2]) {
@@ -49,17 +69,14 @@ export function verifyPasswordScryptOrLegacy(plain, stored) {
         return { valid: false, needsUpgrade: false };
       }
       const valid = crypto.timingSafeEqual(expectedBuf, actualBuf);
-      return { valid, needsUpgrade: false };
+      return { valid, needsUpgrade: valid };
     } catch {
       return { valid: false, needsUpgrade: false };
     }
   }
 
-  // Timing-safe comparison for legacy plaintext passwords via SHA-256 digests
-  const plainDigest = crypto.createHash('sha256').update(plainStr, 'utf8').digest();
-  const storedDigest = crypto.createHash('sha256').update(storedStr, 'utf8').digest();
-  const valid = crypto.timingSafeEqual(plainDigest, storedDigest) && plainStr === storedStr;
-  return { valid, needsUpgrade: valid };
+  // Tolak plaintext legacy secara eksplisit
+  return { valid: false, needsUpgrade: false };
 }
 
 /**

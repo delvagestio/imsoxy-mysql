@@ -6,7 +6,6 @@ export async function handleSyncFirebaseToMysql(req, res) {
   try {
     const stats = await syncFirebaseToMysql();
 
-    // Broadcast SSE update ke seluruh browser yang sedang terbuka
     sseHub.broadcast({
       gateUpdatedAt: Date.now(),
       unloadingUpdatedAt: Date.now(),

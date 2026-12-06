@@ -83,7 +83,7 @@ function normalizeRolesArray(roles) {
     const defaultViewFeedbackInbound = !isSec;
     const defaultCreateFuTicket = isSuper || isKoord || isLeader || isAdmin || isQc;
     const defaultReplyFeedbackChat = !isSec;
-    const defaultCloseFuTicket = isSuper || isKoord || isLeader || isAdmin || isQc || isSeller || isBd;
+    const defaultCloseFuTicket = isSuper || isKoord || isLeader || isAdmin || isSeller || isBd;
     const defaultDeleteFuTicket = isSuper || isKoord || isLeader;
     const resolvedBa = typeof r.canManageBaInbound === 'boolean'
       ? r.canManageBaInbound
@@ -136,6 +136,8 @@ function normalizeRolesArray(roles) {
       canBulkUploadPo: typeof r.canBulkUploadPo === 'boolean' ? r.canBulkUploadPo : defaultInputCreatePo,
       canEditDeletePo: typeof r.canEditDeletePo === 'boolean' ? r.canEditDeletePo : defaultEditDeleteCreatePo,
       canDownloadPdfPo: typeof r.canDownloadPdfPo === 'boolean' ? r.canDownloadPdfPo : defaultViewCreatePo,
+      permissionInputAsn: typeof r.permissionInputAsn === 'boolean' ? r.permissionInputAsn : (isSuper || isAdmin || isKoord || isLeader || isSeller),
+      permissionPreviewSj: typeof r.permissionPreviewSj === 'boolean' ? r.permissionPreviewSj : (isSuper || isAdmin || isKoord || isLeader || isQc || isBd),
       canViewMonitoring: typeof r.canViewMonitoring === 'boolean' ? r.canViewMonitoring : true,
       canViewMonitorMetrics: typeof r.canViewMonitorMetrics === 'boolean' ? r.canViewMonitorMetrics : true,
       canViewMonitorSlaAntrian: typeof r.canViewMonitorSlaAntrian === 'boolean' ? r.canViewMonitorSlaAntrian : true,
@@ -248,7 +250,7 @@ function getRolePermission(roleName) {
     canViewFeedbackInbound: !isSec,
     canCreateFuTicket: isSuper || isKoord || isLeader || isAdmin || isQc,
     canReplyFeedbackChat: !isSec,
-    canCloseFuTicket: isSuper || isKoord || isLeader || isAdmin || isQc || isSeller || isBd,
+    canCloseFuTicket: isSuper || isKoord || isLeader || isAdmin || isSeller || isBd,
     canDeleteFuTicket: isSuper || isKoord || isLeader,
     canInputSlaReason: isAdmin || isLeader || isKoord || isSuper,
     canExportPdf: isAdmin || isLeader || isKoord || isSuper,
@@ -270,6 +272,8 @@ function getRolePermission(roleName) {
     canBulkUploadPo: isSuper || isKoord || isLeader || isAdmin || isSeller || isBd,
     canEditDeletePo: isSuper || isKoord || isLeader || isAdmin || isSeller,
     canDownloadPdfPo: isSuper || isKoord || isLeader || isAdmin || isQc || isSeller || isBd,
+    permissionInputAsn: isSuper || isAdmin || isKoord || isLeader || isSeller,
+    permissionPreviewSj: isSuper || isAdmin || isKoord || isLeader || isQc || isBd,
     canReceiveGateInSpeakerAlert: false,
     canViewMonitoring: true,
     canViewMonitorMetrics: true,
@@ -468,7 +472,7 @@ function initUsersTable() {
       parsed = null;
     }
   }
-  const protectedUsers = mergeAndProtectUsers(parsed || [], []);
+  const protectedUsers = (Array.isArray(parsed) && parsed.length > 0) ? parsed : mergeAndProtectUsers([], []);
   safeSetItem(USERS_STORAGE_KEY, JSON.stringify(protectedUsers));
   _usersCacheRaw = null;
   _usersCacheList = null;
@@ -489,7 +493,7 @@ function getUsersList() {
   if (raw === _usersCacheRaw && _usersCacheList) return _usersCacheList.slice();
   try {
     const parsed = JSON.parse(raw);
-    const list = mergeAndProtectUsers(parsed || [], []);
+    const list = (Array.isArray(parsed) && parsed.length > 0) ? parsed : mergeAndProtectUsers([], []);
     _usersCacheRaw = JSON.stringify(list);
     _usersCacheList = list;
     return list.slice();
@@ -652,6 +656,14 @@ function canCurrentUserInputScheduleInbound() {
   if (!currentUser) return false;
   const perm = getRolePermission(currentUser.role);
   return !!(perm && perm.canInputScheduleInbound);
+}
+
+function canCurrentUserInputAsn() {
+  if (!currentUser) return false;
+  if (String(currentUser.role || '').trim().toLowerCase() === 'superuser') return true;
+  const perm = getRolePermission(currentUser.role);
+  if (!perm) return false;
+  return Boolean(perm.permissionInputAsn || perm.canInputScheduleInbound || perm.canEditScheduleInbound);
 }
 
 function canCurrentUserViewScheduleCalendar() {
@@ -1068,10 +1080,13 @@ async function submitLogin(e) {
   const u = String(rawUser).trim().toLowerCase();
   const p = String(rawPass).trim();
 
+  const isBrowserHttp = typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol);
+
   if (typeof fetchNoCache === 'function' && u && p) {
     try {
       const res = await fetchNoCache('/api/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: String(rawUser).trim(), password: p })
       });
@@ -1082,21 +1097,10 @@ async function submitLogin(e) {
         } catch (jsonErr) {
           data = null;
         }
-        if ((res.status === 401 || res.status === 403) && data && data.success === false) {
-          showAuthAlert(data.message || 'Username atau Password salah! Silakan periksa kembali.', false);
-          return;
-        }
         if (res.ok && data && data.success && data.data && data.data.username) {
-          const token = String(data.token || data.data.token || '').trim();
+          // Sesi dikelola via cookie httpOnly (oxy_access_token & oxy_refresh_token), tidak menyimpan token di localStorage/sessionStorage
           if (typeof window !== 'undefined') {
-            window.currentAuthToken = token;
-          }
-          if (typeof sessionStorage !== 'undefined') {
-            try {
-              if (token) {
-                sessionStorage.setItem('oxy_auth_token_v157', token);
-              }
-            } catch (storageErr) {}
+            window.currentAuthToken = '';
           }
           const users = getUsersList();
           const existingMatch = users.find(x => String(x.username || '').toLowerCase() === String(data.data.username).toLowerCase());
@@ -1111,14 +1115,27 @@ async function submitLogin(e) {
           enterApplication(true);
           return;
         }
+        if (!res.ok) {
+          showAuthAlert((data && data.message) || 'Gagal login ke server. Silakan periksa kembali atau coba sebentar lagi.', false);
+          return;
+        }
       }
     } catch (apiErr) {
-      // Fallback to local users list when running in offline or VM test sandbox
+      if (isBrowserHttp) {
+        showAuthAlert('Gagal terhubung ke server autentikasi. Periksa koneksi jaringan Anda.', false);
+        return;
+      }
+      // Fallback ke local users list hanya di lingkungan non-HTTP / VM sandbox
     }
   }
 
+  if (isBrowserHttp) {
+    showAuthAlert('Username atau Password wajib diisi dengan benar.', false);
+    return;
+  }
+
   const users = getUsersList();
-  const found = users.find(x => String(x.username || '').toLowerCase() === u && (x.password === p || (Boolean(p) && x.password === '********')));
+  const found = users.find(x => String(x.username || '').toLowerCase() === u && x.password && x.password !== '********' && x.password === p);
   if (!found) {
     showAuthAlert('Username atau Password salah! Silakan periksa kembali.', false);
     return;
@@ -1926,6 +1943,9 @@ async function handleLogout() {
   const drop = getEl('headerLogoutDropdown');
   if (drop) drop.classList.add('hidden');
   closeSidebarExplicit();
+  if (typeof fetchNoCache === 'function') {
+    fetchNoCache('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => null);
+  }
   currentUser = null;
   if (typeof window !== 'undefined') {
     window.currentAuthToken = '';

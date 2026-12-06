@@ -3543,12 +3543,51 @@ function getUnifiedCalendarRecords() {
   const matchedRecordIds = new Set();
   const matchedScheduleIds = new Set();
 
-  // 1. Masukkan semua schedule resmi dari DB 9
+  // 1. Masukkan semua schedule resmi dari DB 9 (termasuk baris UNSCHED_ yang sudah diberi ASN)
+  const recordMapById = new Map();
+  records.forEach(rec => {
+    if (rec && rec.id) recordMapById.set(String(rec.id).trim(), rec);
+  });
   scheds.forEach(sch => {
     if (!sch) return;
+    const isPersistedOut = Boolean(
+      sch.statusJadwal === 'tidak_ada_di_schedule' ||
+      String(sch.id || '').startsWith('UNSCHED_')
+    );
+    const linkedRec = isPersistedOut && sch.inbRecordId
+      ? recordMapById.get(String(sch.inbRecordId).trim())
+      : null;
+    if (linkedRec) {
+      const schedStatus = (typeof deriveScheduleStatusFromInbound === 'function')
+        ? deriveScheduleStatusFromInbound(linkedRec)
+        : (sch.status || 'Sudah di Gudang');
+      const recParsedPcs = Math.max(0, Math.round(Number(String(linkedRec.totalPcs || linkedRec.pcs || sch.qtyPcs || 0).replace(/[^0-9.-]/g, '')) || 0));
+      result.push({
+        ...sch,
+        isOutOfSchedule: true,
+        recordId: String(linkedRec.id || '').trim(),
+        inbRecordId: String(linkedRec.id || '').trim(),
+        qtyPcs: recParsedPcs,
+        totalPcs: linkedRec.totalPcs || sch.totalPcs || '',
+        totalKoli: linkedRec.totalKoli || sch.totalKoli || '',
+        totalPalet: linkedRec.totalPalet || sch.totalPalet || '',
+        status: schedStatus,
+        operationalStatus: schedStatus,
+        noAntrian: linkedRec.noAntrian || sch.noAntrian || '-',
+        noPolisi: linkedRec.noPolisi || sch.noPolisi || '-',
+        driver: linkedRec.namaDriver || linkedRec.driver || sch.driver || '-',
+        waktuMasuk: linkedRec.waktuMasuk || sch.waktuMasuk || '-',
+        waktuStartUnloading: linkedRec.waktuStartUnloading || sch.waktuStartUnloading || '',
+        waktuFinishUnloading: linkedRec.waktuFinishUnloading || sch.waktuFinishUnloading || '',
+        waktuUploadSj: linkedRec.waktuUploadSj || sch.waktuUploadSj || '',
+        waktuUploadPdfSj: linkedRec.waktuUploadPdfSj || sch.waktuUploadPdfSj || '',
+        unloadingStatus: linkedRec.unloadingStatus || sch.unloadingStatus || ''
+      });
+      return;
+    }
     result.push({
       ...sch,
-      isOutOfSchedule: false
+      isOutOfSchedule: isPersistedOut
     });
   });
 
@@ -5088,6 +5127,7 @@ function renderNextDayScheduleReportTable() {
   }
 
   if (mobileList) {
+    const canInputAsnGlobal = typeof canCurrentUserInputAsn === 'function' ? canCurrentUserInputAsn() : canUserEditSchedule({ isOutOfSchedule: false });
     mobileList.innerHTML = rows.map((item, idx) => {
       const bongkarStatus = getScheduleBongkarStatus(item);
       const stMeta = getScheduleStatusMeta(bongkarStatus);
@@ -5099,6 +5139,7 @@ function renderNextDayScheduleReportTable() {
       const isDone = itemStatus === 'Done' || bongkarStatus === 'Done';
       const canEdit = canUserEditSchedule(item);
       const pdfRec = getSchedulePdfSjRecord(item);
+      const asnInfo = getScheduleAsnSummary(item);
 
       const poLabel = item.nomorPo ? `PO: ${escapeHtml(String(item.nomorPo))}` : '';
       const inLabel = item.nomorIn ? `IN: ${escapeHtml(String(item.nomorIn))}` : '';
@@ -5126,7 +5167,7 @@ function renderNextDayScheduleReportTable() {
             </div>
           </div>
 
-          <!-- Line 2: Status Chips + Info PO/Antrian/Catatan -->
+          <!-- Line 2: Status Chips + Status ASN + Info PO/Antrian/Catatan -->
           <div class="flex flex-wrap items-center gap-1">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${stMeta.badgeClass}">
               <i class="fa-solid ${stMeta.icon} text-[8.5px]"></i>
@@ -5136,6 +5177,10 @@ function renderNextDayScheduleReportTable() {
               <i class="fa-solid ${isOut ? 'fa-triangle-exclamation text-amber-600' : 'fa-calendar-check text-blue-600'} text-[8px]"></i>
               <span>${isOut ? 'Tidak Ada di Jadwal' : 'Ada di Jadwal'}</span>
             </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border ${asnInfo.hasAsn ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-slate-100 text-slate-600'}" title="${asnInfo.hasAsn ? ('ASN ' + escapeHtml(asnInfo.nomorAsn || '') + (asnInfo.filledByName ? ' oleh ' + escapeHtml(asnInfo.filledByName) : '')) : 'Dokumen ASN belum dilampirkan'}">
+              <i class="fa-solid ${asnInfo.hasAsn ? 'fa-file-circle-check text-emerald-600' : 'fa-file-circle-exclamation text-slate-500'} text-[8px]"></i>
+              <span>${asnInfo.hasAsn ? ('ASN: ' + escapeHtml(asnInfo.nomorAsn || 'Sudah dilampirkan')) : 'ASN: Belum ada'}</span>
+            </span>
             ${metaSummary ? `<span class="text-[10px] font-semibold text-slate-600 truncate max-w-full">${metaSummary}</span>` : ''}
           </div>
           ${(!isOut && item.keterangan && item.keterangan !== '-') ? `
@@ -5144,6 +5189,17 @@ function renderNextDayScheduleReportTable() {
 
           <!-- Aksi Compact -->
           <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1.5">
+            ${asnInfo.hasAsn ? `
+              <button type="button" onclick="openScheduleAsnModal('${safeId}')"
+                class="min-h-[30px] px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 text-[10.5px] font-extrabold transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <i class="fa-solid fa-file-shield text-[9.5px]"></i> ${canInputAsnGlobal ? 'Edit ASN' : 'Lihat ASN'}
+              </button>
+            ` : (canInputAsnGlobal ? `
+              <button type="button" onclick="openScheduleAsnModal('${safeId}')"
+                class="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#0077d8] hover:bg-[#1d236e] text-white text-[10.5px] font-extrabold transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <i class="fa-solid fa-file-arrow-up text-[9.5px]"></i> Input ASN
+              </button>
+            ` : '')}
             ${pdfRec ? `
               <button type="button" onclick="downloadRecordPdfSjDo('${schedEscapeJsAttr(pdfRec.id)}')"
                 class="min-h-[30px] px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-extrabold transition cursor-pointer flex items-center gap-1 shadow-2xs">
@@ -5172,6 +5228,7 @@ function renderNextDayScheduleReportTable() {
     }).join('');
   }
 
+  const canInputAsnGlobal = typeof canCurrentUserInputAsn === 'function' ? canCurrentUserInputAsn() : canUserEditSchedule({ isOutOfSchedule: false });
   tbody.innerHTML = rows.map((item, idx) => {
     const bongkarStatus = getScheduleBongkarStatus(item);
     const stMeta = getScheduleStatusMeta(bongkarStatus);
@@ -5186,6 +5243,7 @@ function renderNextDayScheduleReportTable() {
 
     const canEdit = canUserEditSchedule(item);
     const pdfRec = getSchedulePdfSjRecord(item);
+    const asnInfo = getScheduleAsnSummary(item);
 
     const arrivalDateDisplay = isOut
       ? `<span class="text-slate-700 font-extrabold whitespace-nowrap">${formatIndonesianDateDisplay(item.tanggalKedatangan)}</span><span class="text-[9px] text-amber-600 block font-bold leading-tight">(Armada Tiba)</span>`
@@ -5212,6 +5270,13 @@ function renderNextDayScheduleReportTable() {
               </span>
             </div>
           ` : ''}
+          ${asnInfo.hasAsn && asnInfo.nomorAsn ? `
+            <div class="mt-0.5">
+              <span class="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded shadow-2xs truncate max-w-full" title="Dokumen ASN: ${escapeHtml(asnInfo.nomorAsn)}${asnInfo.filledByName ? ' (' + escapeHtml(asnInfo.filledByName) + ')' : ''}">
+                <i class="fa-solid fa-file-shield text-[8.5px] text-teal-600 shrink-0"></i> ASN: ${escapeHtml(asnInfo.nomorAsn)}
+              </span>
+            </div>
+          ` : ''}
           <div class="mt-1">
             ${item.noAntrian ? `
               <span class="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md truncate max-w-full" title="Terkoneksi dengan armada antrian #${escapeHtml(item.noAntrian)} (${escapeHtml(item.noPolisi || '-')})">
@@ -5235,17 +5300,22 @@ function renderNextDayScheduleReportTable() {
             </div>
           ` : ''}
         </td>
-        <td class="py-2.5 px-3 text-center whitespace-nowrap min-w-[130px]">
-          <div class="flex flex-col items-center justify-center gap-1.5 py-0.5">
+        <td class="py-2.5 px-3 text-center whitespace-nowrap min-w-[140px]">
+          <div class="flex flex-col items-center justify-center gap-1 py-0.5">
             <!-- Atas: Status Bongkar -->
-            <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${stMeta.badgeClass} shadow-2xs w-full max-w-[125px]" title="Status Operasional Bongkar: ${stMeta.label}">
+            <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${stMeta.badgeClass} shadow-2xs w-full max-w-[138px]" title="Status Operasional Bongkar: ${stMeta.label}">
               <i class="fa-solid ${stMeta.icon} text-[9px]"></i>
               <span>${stMeta.label}</span>
             </span>
-            <!-- Bawah: Akurasi Jadwal -->
-            <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold border ${isOut ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-blue-300 bg-blue-50 text-blue-800'} shadow-2xs w-full max-w-[125px]" title="Akurasi Jadwal: ${isOut ? 'Tidak Ada di Jadwal' : 'Ada di Jadwal'}">
+            <!-- Tengah: Akurasi Jadwal -->
+            <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold border ${isOut ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-blue-300 bg-blue-50 text-blue-800'} shadow-2xs w-full max-w-[138px]" title="Akurasi Jadwal: ${isOut ? 'Tidak Ada di Jadwal' : 'Ada di Jadwal'}">
               <i class="fa-solid ${isOut ? 'fa-triangle-exclamation text-amber-600' : 'fa-calendar-check text-blue-600'} text-[8.5px]"></i>
               <span>${isOut ? 'Tidak Ada di Jadwal' : 'Ada di Jadwal'}</span>
+            </span>
+            <!-- Bawah: Status ASN -->
+            <span class="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold border ${asnInfo.hasAsn ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-slate-100 text-slate-600'} shadow-2xs w-full max-w-[138px]" title="${asnInfo.hasAsn ? ('Dokumen ASN sudah dilampirkan: ' + escapeHtml(asnInfo.nomorAsn || '-')) : 'Dokumen ASN belum ada'}">
+              <i class="fa-solid ${asnInfo.hasAsn ? 'fa-file-circle-check text-emerald-600' : 'fa-file-circle-exclamation text-slate-400'} text-[8px]"></i>
+              <span>${asnInfo.hasAsn ? 'ASN: Sudah dilampirkan' : 'ASN: Belum ada'}</span>
             </span>
           </div>
         </td>
@@ -5261,10 +5331,21 @@ function renderNextDayScheduleReportTable() {
             </div>
           ` : `<span class="text-slate-400 font-mono text-xs">-</span>`)}
         </td>
-        <td class="py-2.5 px-3 text-center whitespace-nowrap w-24">
-          <div class="flex flex-col gap-1 items-stretch justify-center w-[76px] mx-auto">
+        <td class="py-2.5 px-3 text-center whitespace-nowrap w-28">
+          <div class="flex flex-col gap-1 items-stretch justify-center w-[90px] mx-auto">
+            ${asnInfo.hasAsn ? `
+              <button type="button" onclick="openScheduleAsnModal('${safeId}')" title="${canInputAsnGlobal ? 'Lihat / Edit Dokumen ASN' : 'Lihat Dokumen ASN'}"
+                class="w-full px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 text-[10px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs">
+                <i class="fa-solid fa-file-shield text-[9px]"></i> ${canInputAsnGlobal ? 'Edit ASN' : 'Lihat ASN'}
+              </button>
+            ` : (canInputAsnGlobal ? `
+              <button type="button" onclick="openScheduleAsnModal('${safeId}')" title="Input Nomor &amp; Lampiran ASN"
+                class="w-full px-2 py-0.5 rounded-md bg-[#0077d8] hover:bg-[#1d236e] text-white text-[10px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs">
+                <i class="fa-solid fa-file-arrow-up text-[9px]"></i> Input ASN
+              </button>
+            ` : '')}
             ${pdfRec ? `
-              <button type="button" onclick="downloadRecordPdfSjDo('${schedEscapeJsAttr(pdfRec.id)}')" title="Export / Download File PDF SJ / PO / DO"
+              <button type="button" onclick="downloadRecordPdfSjDo('${schedEscapeJsAttr(pdfRec.id)}')" title="Pratinjau &amp; Unduh File PDF SJ / PO / DO"
                 class="w-full px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 shadow-2xs">
                 <i class="fa-solid fa-file-pdf text-[9px]"></i> Export PDF
               </button>
@@ -5295,6 +5376,9 @@ function renderNextDayScheduleReportTable() {
 function renderScheduleInboundSection() {
   if (typeof reconcileScheduleAndInboundRecords === 'function') {
     reconcileScheduleAndInboundRecords({ syncToCloud: false });
+  }
+  if (typeof fetchScheduleAsnStatusMap === 'function') {
+    fetchScheduleAsnStatusMap(false);
   }
   initScheduleInboundView();
   updateScheduleInboundBadges();
@@ -7849,7 +7933,516 @@ function downloadCreatePoPdf(poId) {
   }
 }
 
+// ============================================================================
+// REVISI 1: INPUT, DETAIL & EDIT ASN PADA SCHEDULE INBOUND (ADA & DILUAR JADWAL)
+// ============================================================================
+let scheduleAsnStatusCache = {};
+let scheduleAsnLastFetchedAt = 0;
+let scheduleAsnFetchInFlight = null;
+let activeScheduleAsnModalState = {
+  scheduleId: '',
+  item: null,
+  asn: null,
+  selectedFileDataUrl: '',
+  selectedFileName: '',
+  selectedMimeType: '',
+  selectedFileSize: 0,
+  isSubmitting: false
+};
+
+function getScheduleAsnSummary(item) {
+  if (!item || !item.id) {
+    return { hasAsn: false, status: 'belum_ada', nomorAsn: '', tanggalAsn: '', fileName: '', filledByName: '', filledAt: '' };
+  }
+  const cached = scheduleAsnStatusCache[String(item.id)];
+  if (cached) {
+    const hasAsn = cached.asnStatus === 'sudah_dilampirkan' || Boolean(cached.asnId || cached.nomorAsn);
+    return {
+      hasAsn,
+      status: hasAsn ? 'sudah_dilampirkan' : 'belum_ada',
+      nomorAsn: cached.nomorAsn || '',
+      tanggalAsn: cached.tanggalAsn || '',
+      fileName: cached.fileName || '',
+      filledByName: cached.filledByName || '',
+      filledAt: cached.filledAt || ''
+    };
+  }
+  const itemAsn = item.asn && typeof item.asn === 'object' ? item.asn : null;
+  const hasAsn = item.asnStatus === 'sudah_dilampirkan' || Boolean(itemAsn && (itemAsn.id || itemAsn.nomorAsn));
+  return {
+    hasAsn,
+    status: hasAsn ? 'sudah_dilampirkan' : 'belum_ada',
+    nomorAsn: (itemAsn && itemAsn.nomorAsn) || '',
+    tanggalAsn: (itemAsn && itemAsn.tanggalAsn) || '',
+    fileName: (itemAsn && itemAsn.fileName) || '',
+    filledByName: (itemAsn && itemAsn.filledByName) || '',
+    filledAt: (itemAsn && itemAsn.filledAt) || ''
+  };
+}
+
+async function fetchScheduleAsnStatusMap(force = false) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') return scheduleAsnStatusCache;
+  const now = Date.now();
+  if (!force && scheduleAsnLastFetchedAt && (now - scheduleAsnLastFetchedAt) < 4000) {
+    return scheduleAsnStatusCache;
+  }
+  if (scheduleAsnFetchInFlight) return scheduleAsnFetchInFlight;
+
+  scheduleAsnFetchInFlight = (async () => {
+    try {
+      const fetcher = typeof fetchNoCache === 'function' ? fetchNoCache : fetch;
+      const res = await fetcher('/api/schedules/asn-status');
+      if (!res || !res.ok) return scheduleAsnStatusCache;
+      const payload = await res.json();
+      if (payload && payload.success && payload.byScheduleId && typeof payload.byScheduleId === 'object') {
+        const prevSerialized = JSON.stringify(scheduleAsnStatusCache);
+        scheduleAsnStatusCache = { ...payload.byScheduleId };
+        scheduleAsnLastFetchedAt = Date.now();
+        if (prevSerialized !== JSON.stringify(scheduleAsnStatusCache)) {
+          if (typeof renderScheduleInboundTable === 'function') {
+            renderScheduleInboundTable();
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[Schedule ASN] Gagal memuat status ASN:', err);
+    } finally {
+      scheduleAsnFetchInFlight = null;
+    }
+    return scheduleAsnStatusCache;
+  })();
+
+  return scheduleAsnFetchInFlight;
+}
+
+function ensureScheduleAsnModalElement() {
+  if (typeof document === 'undefined') return null;
+  let modal = document.getElementById('scheduleAsnModal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'scheduleAsnModal';
+  modal.className = 'fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-[92] p-3 sm:p-5';
+  modal.setAttribute('onclick', 'if(event.target===this) closeScheduleAsnModal()');
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-[#d0e2f5] w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-r from-[#141952] via-[#1d236e] to-[#0077d8] text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-file-shield text-sky-200 text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="scheduleAsnModalTitle" class="font-extrabold text-sm sm:text-base text-white truncate">Input Dokumen ASN</h3>
+            <p id="scheduleAsnModalSub" class="text-[11px] text-sky-100 truncate">Advance Shipping Notice &bull; Schedule Inbound</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeScheduleAsnModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="scheduleAsnModalBody" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 custom-scrollbar text-xs"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function findScheduleItemByIdForAsn(scheduleId) {
+  const unified = typeof getUnifiedCalendarRecords === 'function' ? getUnifiedCalendarRecords() : [];
+  const foundUnified = unified.find(r => String(r && r.id) === String(scheduleId));
+  if (foundUnified) return foundUnified;
+  const scheds = Array.isArray(scheduleInboundRecords) ? scheduleInboundRecords : [];
+  return scheds.find(r => String(r && r.id) === String(scheduleId)) || null;
+}
+
+function renderScheduleAsnModalContent() {
+  const body = document.getElementById('scheduleAsnModalBody');
+  const titleEl = document.getElementById('scheduleAsnModalTitle');
+  const subEl = document.getElementById('scheduleAsnModalSub');
+  if (!body) return;
+
+  const { scheduleId, item, asn, selectedFileName, selectedFileSize, isSubmitting } = activeScheduleAsnModalState;
+  const isOut = Boolean(item && item.isOutOfSchedule);
+  const hasAsn = Boolean(asn && asn.id);
+  const canInput = typeof canCurrentUserInputAsn === 'function' ? canCurrentUserInputAsn() : true;
+  const defaultDate = (asn && asn.tanggalAsn ? String(asn.tanggalAsn).slice(0, 10) : '') ||
+    (item && item.tanggalKedatangan ? String(item.tanggalKedatangan).slice(0, 10) : '') ||
+    (typeof getTodayDateStr === 'function' ? getTodayDateStr() : new Date().toISOString().slice(0, 10));
+
+  if (titleEl) {
+    titleEl.textContent = hasAsn ? (canInput ? 'Detail & Edit Dokumen ASN' : 'Detail Dokumen ASN') : 'Input Dokumen ASN';
+  }
+  if (subEl) {
+    subEl.textContent = item
+      ? `${item.namaPtSupplier || '-'} • ${item.namaBrand || '-'} (${formatIndonesianDateDisplay(item.tanggalKedatangan)})`
+      : `ID Jadwal: ${scheduleId}`;
+  }
+
+  const existingSummaryHtml = hasAsn ? `
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-800">
+          <i class="fa-solid fa-file-circle-check text-emerald-600"></i>
+          ASN Sudah Dilampirkan
+        </span>
+        ${asn.revisionCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700 font-bold text-[10px]">Revisi #${Number(asn.revisionCount)}</span>` : ''}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+        <div><span class="text-slate-500 block text-[10px]">Nomor ASN</span><strong class="font-mono text-slate-900">${escapeHtml(asn.nomorAsn || '-')}</strong></div>
+        <div><span class="text-slate-500 block text-[10px]">Tanggal ASN</span><strong class="font-mono text-slate-900">${escapeHtml(String(asn.tanggalAsn || '-').slice(0, 10))}</strong></div>
+        <div><span class="text-slate-500 block text-[10px]">Berkas Lampiran</span><strong class="text-slate-800 break-all">${escapeHtml(asn.fileName || '-')}</strong></div>
+        <div><span class="text-slate-500 block text-[10px]">Diinput / Diperbarui Oleh</span><strong class="text-slate-800">${escapeHtml(asn.updatedByName || asn.filledByName || '-')}</strong></div>
+      </div>
+      ${asn.catatan ? `<div class="text-[11px] text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-emerald-100"><strong>Catatan:</strong> ${escapeHtml(asn.catatan)}</div>` : ''}
+      <div class="pt-1 flex items-center justify-end gap-2">
+        <button type="button" onclick="previewCurrentScheduleAsn()" class="px-3 py-1.5 rounded-lg bg-[#1d236e] hover:bg-[#0077d8] text-white font-extrabold text-[11px] transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+          <i class="fa-solid fa-eye"></i> Pratinjau Lampiran ASN
+        </button>
+      </div>
+    </div>
+  ` : `
+    <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 flex items-start gap-2.5">
+      <i class="fa-solid fa-circle-info text-amber-600 mt-0.5 shrink-0"></i>
+      <div class="text-[11px] text-amber-900 leading-relaxed">
+        Dokumen ASN belum dilampirkan untuk jadwal ini. Input ASN berlaku untuk baris <strong>Ada di Jadwal</strong> maupun <strong>Tidak Ada di Jadwal</strong>.
+      </div>
+    </div>
+  `;
+
+  const formHtml = canInput ? `
+    <form id="scheduleAsnForm" onsubmit="handleSubmitScheduleAsn(event)" class="space-y-3">
+      <div id="scheduleAsnFormError" class="hidden rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-3 py-2 text-[11px] font-bold"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1" for="scheduleAsnNomorInput">Nomor ASN <span class="text-rose-600">*</span></label>
+          <input id="scheduleAsnNomorInput" type="text" required value="${escapeHtml((asn && asn.nomorAsn) || (item && item.nomorIn) || '')}"
+            placeholder="Contoh: ASN-2026-001"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0077d8] focus:ring-2 focus:ring-[#0077d8]/20 outline-none text-xs font-mono font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1" for="scheduleAsnTanggalInput">Tanggal ASN <span class="text-rose-600">*</span></label>
+          <input id="scheduleAsnTanggalInput" type="date" required value="${escapeHtml(defaultDate)}"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0077d8] focus:ring-2 focus:ring-[#0077d8]/20 outline-none text-xs font-mono font-bold text-slate-900" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-extrabold text-slate-700 mb-1" for="scheduleAsnFileInput">
+          Lampiran Berkas ASN (PDF / JPG / PNG / WEBP, maks. 5 MB) ${hasAsn ? '<span class="text-slate-400 font-semibold">(kosongkan jika tidak ganti berkas)</span>' : '<span class="text-rose-600">*</span>'}
+        </label>
+        <input id="scheduleAsnFileInput" type="file" accept=".pdf,image/jpeg,image/png,image/webp,application/pdf" onchange="handleScheduleAsnFileChange(event)"
+          class="w-full px-3 py-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-700 cursor-pointer file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1d236e] file:text-white hover:file:bg-[#0077d8]" />
+        ${selectedFileName ? `
+          <div class="mt-1.5 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-paperclip"></i>
+            <span>${escapeHtml(selectedFileName)} (${(selectedFileSize / 1024).toFixed(1)} KB)</span>
+          </div>
+        ` : ''}
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-extrabold text-slate-700 mb-1" for="scheduleAsnCatatanInput">Catatan (opsional)</label>
+        <textarea id="scheduleAsnCatatanInput" rows="2" placeholder="Tambahkan catatan ASN atau referensi pengiriman..."
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0077d8] focus:ring-2 focus:ring-[#0077d8]/20 outline-none text-xs text-slate-800 resize-none">${escapeHtml((asn && asn.catatan) || '')}</textarea>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeScheduleAsnModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition">Batal</button>
+        <button type="submit" ${isSubmitting ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-[#0077d8] hover:bg-[#1d236e] disabled:opacity-50 text-white font-extrabold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs">
+          <i class="fa-solid ${isSubmitting ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}"></i>
+          <span>${isSubmitting ? 'Menyimpan...' : (hasAsn ? 'Simpan Perubahan ASN' : 'Simpan Dokumen ASN')}</span>
+        </button>
+      </div>
+    </form>
+  ` : `
+    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-600 font-semibold">
+      Role Anda hanya memiliki akses lihat untuk dokumen ASN.
+    </div>
+    <div class="pt-1 flex justify-end">
+      <button type="button" onclick="closeScheduleAsnModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs cursor-pointer">Tutup</button>
+    </div>
+  `;
+
+  body.innerHTML = `
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${isOut ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-blue-300 bg-blue-50 text-blue-800'}">
+        <i class="fa-solid ${isOut ? 'fa-triangle-exclamation text-amber-600' : 'fa-calendar-check text-blue-600'}"></i>
+        <span>${isOut ? 'Tidak Ada di Jadwal' : 'Ada di Jadwal'}</span>
+      </span>
+      ${item && item.noPolisi ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-mono font-bold text-[10px]">#${escapeHtml(item.noAntrian || '-')} &bull; ${escapeHtml(item.noPolisi)}</span>` : ''}
+      ${item && item.nomorPo ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono font-bold text-[10px]">PO: ${escapeHtml(item.nomorPo)}</span>` : ''}
+    </div>
+    ${existingSummaryHtml}
+    ${formHtml}
+  `;
+}
+
+async function openScheduleAsnModal(scheduleId) {
+  const modal = ensureScheduleAsnModalElement();
+  if (!modal) return;
+  const item = findScheduleItemByIdForAsn(scheduleId);
+
+  activeScheduleAsnModalState = {
+    scheduleId: String(scheduleId || ''),
+    item,
+    asn: null,
+    selectedFileDataUrl: '',
+    selectedFileName: '',
+    selectedMimeType: '',
+    selectedFileSize: 0,
+    isSubmitting: false
+  };
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  const body = document.getElementById('scheduleAsnModalBody');
+  if (body) {
+    body.innerHTML = `
+      <div class="py-10 text-center text-slate-500 text-xs font-semibold flex flex-col items-center gap-2">
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-[#0077d8]"></i>
+        <span>Memuat data ASN...</span>
+      </div>
+    `;
+  }
+
+  try {
+    const fetcher = typeof fetchNoCache === 'function' ? fetchNoCache : fetch;
+    const res = await fetcher(`/api/schedules/${encodeURIComponent(scheduleId)}/asn`);
+    if (res && res.ok) {
+      const payload = await res.json();
+      if (payload && payload.success && payload.data) {
+        activeScheduleAsnModalState.asn = payload.data;
+      }
+    }
+  } catch (err) {
+    console.warn('[Schedule ASN] Gagal mengambil detail ASN:', err);
+  }
+
+  renderScheduleAsnModalContent();
+}
+
+function closeScheduleAsnModal() {
+  const modal = document.getElementById('scheduleAsnModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  activeScheduleAsnModalState.selectedFileDataUrl = '';
+  activeScheduleAsnModalState.isSubmitting = false;
+}
+
+function handleScheduleAsnFileChange(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  const errEl = document.getElementById('scheduleAsnFormError');
+  if (errEl) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+  if (!file) {
+    activeScheduleAsnModalState.selectedFileDataUrl = '';
+    activeScheduleAsnModalState.selectedFileName = '';
+    activeScheduleAsnModalState.selectedMimeType = '';
+    activeScheduleAsnModalState.selectedFileSize = 0;
+    return;
+  }
+
+  const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+  const extOk = /\.(pdf|jpe?g|png|webp)$/i.test(file.name || '');
+  if (!allowedTypes.includes(file.type) && !extOk) {
+    if (errEl) {
+      errEl.textContent = 'Format file tidak didukung. Gunakan PDF, JPG, PNG, atau WEBP.';
+      errEl.classList.remove('hidden');
+    }
+    event.target.value = '';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    if (errEl) {
+      errEl.textContent = 'Ukuran file melebihi batas maksimal 5 MB.';
+      errEl.classList.remove('hidden');
+    }
+    event.target.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    activeScheduleAsnModalState.selectedFileDataUrl = String(reader.result || '');
+    activeScheduleAsnModalState.selectedFileName = file.name || 'dokumen-asn.pdf';
+    activeScheduleAsnModalState.selectedMimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+    activeScheduleAsnModalState.selectedFileSize = Number(file.size) || 0;
+    const labelWrap = document.getElementById('scheduleAsnFileInput');
+    if (labelWrap && labelWrap.parentElement) {
+      let badge = labelWrap.parentElement.querySelector('[data-asn-selected-file]');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.setAttribute('data-asn-selected-file', '1');
+        badge.className = 'mt-1.5 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5';
+        labelWrap.parentElement.appendChild(badge);
+      }
+      badge.innerHTML = `<i class="fa-solid fa-paperclip"></i><span>${escapeHtml(activeScheduleAsnModalState.selectedFileName)} (${(activeScheduleAsnModalState.selectedFileSize / 1024).toFixed(1)} KB)</span>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function handleSubmitScheduleAsn(event) {
+  if (event) event.preventDefault();
+  if (activeScheduleAsnModalState.isSubmitting) return;
+
+  const { scheduleId, item, asn, selectedFileDataUrl, selectedFileName, selectedMimeType, selectedFileSize } = activeScheduleAsnModalState;
+  const errEl = document.getElementById('scheduleAsnFormError');
+  const showErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    } else {
+      alert(msg);
+    }
+  };
+
+  const nomorAsn = String((document.getElementById('scheduleAsnNomorInput') || {}).value || '').trim();
+  const tanggalAsn = String((document.getElementById('scheduleAsnTanggalInput') || {}).value || '').trim();
+  const catatan = String((document.getElementById('scheduleAsnCatatanInput') || {}).value || '').trim();
+
+  if (!nomorAsn) {
+    showErr('Nomor ASN wajib diisi.');
+    return;
+  }
+  if (!tanggalAsn) {
+    showErr('Tanggal ASN wajib diisi.');
+    return;
+  }
+  const isUpdate = Boolean(asn && asn.id);
+  if (!isUpdate && !selectedFileDataUrl) {
+    showErr('Silakan lampirkan berkas ASN (PDF/JPG/PNG/WEBP, maks. 5 MB).');
+    return;
+  }
+
+  activeScheduleAsnModalState.isSubmitting = true;
+  renderScheduleAsnModalContent();
+
+  try {
+    const bodyPayload = {
+      nomorAsn,
+      tanggalAsn,
+      catatan: catatan || null,
+      filledBy: currentUser ? currentUser.username : 'staff',
+      filledByName: currentUser ? (currentUser.fullName || currentUser.username) : 'Petugas Inbound',
+      filledByRole: currentUser ? currentUser.role : 'Staff',
+      statusJadwal: item && item.isOutOfSchedule ? 'tidak_ada_di_schedule' : 'ada_di_schedule',
+      tanggalKedatangan: item && item.tanggalKedatangan ? item.tanggalKedatangan : tanggalAsn,
+      namaSupplier: item && item.namaPtSupplier ? item.namaPtSupplier : '',
+      namaBrand: item && item.namaBrand ? item.namaBrand : '',
+      inbRecordId: item && (item.inbRecordId || item.recordId) ? (item.inbRecordId || item.recordId) : '',
+      noAntrian: item && item.noAntrian ? item.noAntrian : '',
+      noPolisi: item && item.noPolisi ? item.noPolisi : '',
+      driver: item && item.driver ? item.driver : ''
+    };
+    if (selectedFileDataUrl) {
+      bodyPayload.fileDataUrl = selectedFileDataUrl;
+      bodyPayload.fileName = selectedFileName || 'dokumen-asn.pdf';
+      bodyPayload.mimeType = selectedMimeType || 'application/pdf';
+      bodyPayload.sizeBytes = selectedFileSize || 0;
+    }
+
+    const fetcher = typeof fetchNoCache === 'function' ? fetchNoCache : fetch;
+    const res = await fetcher(`/api/schedules/${encodeURIComponent(scheduleId)}/asn`, {
+      method: isUpdate ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyPayload)
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload.success) {
+      activeScheduleAsnModalState.isSubmitting = false;
+      renderScheduleAsnModalContent();
+      const errBox = document.getElementById('scheduleAsnFormError');
+      if (errBox) {
+        errBox.textContent = payload.message || `Gagal menyimpan ASN (HTTP ${res.status})`;
+        errBox.classList.remove('hidden');
+      }
+      return;
+    }
+
+    const saved = payload.data || {};
+    scheduleAsnStatusCache[String(scheduleId)] = {
+      scheduleId: String(scheduleId),
+      statusJadwal: bodyPayload.statusJadwal,
+      asnStatus: 'sudah_dilampirkan',
+      asnId: saved.id || null,
+      nomorAsn: saved.nomorAsn || nomorAsn,
+      tanggalAsn: saved.tanggalAsn || tanggalAsn,
+      fileName: saved.fileName || selectedFileName || (asn && asn.fileName) || '',
+      filledByName: saved.updatedByName || saved.filledByName || bodyPayload.filledByName,
+      filledAt: saved.filledAt || new Date().toISOString(),
+      updatedAt: saved.updatedAt || new Date().toISOString()
+    };
+    scheduleAsnLastFetchedAt = Date.now();
+
+    activeScheduleAsnModalState.asn = saved;
+    activeScheduleAsnModalState.selectedFileDataUrl = '';
+    activeScheduleAsnModalState.selectedFileName = '';
+    activeScheduleAsnModalState.isSubmitting = false;
+
+    if (typeof renderScheduleInboundTable === 'function') {
+      renderScheduleInboundTable();
+    }
+    if (typeof showCustomToast === 'function') {
+      showCustomToast(isUpdate ? `ASN ${nomorAsn} berhasil diperbarui.` : `ASN ${nomorAsn} berhasil disimpan.`, true);
+    }
+    closeScheduleAsnModal();
+  } catch (err) {
+    activeScheduleAsnModalState.isSubmitting = false;
+    renderScheduleAsnModalContent();
+    const errBox = document.getElementById('scheduleAsnFormError');
+    if (errBox) {
+      errBox.textContent = err && err.message ? err.message : 'Terjadi kesalahan jaringan saat menyimpan ASN.';
+      errBox.classList.remove('hidden');
+    }
+  }
+}
+
+async function previewCurrentScheduleAsn() {
+  const { scheduleId, asn } = activeScheduleAsnModalState;
+  if (!scheduleId) return;
+  try {
+    const fetcher = typeof fetchNoCache === 'function' ? fetchNoCache : fetch;
+    const res = await fetcher(`/api/schedules/${encodeURIComponent(scheduleId)}/asn/preview`);
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload.success || !payload.data || !payload.data.previewUrl) {
+      alert((payload && payload.message) || 'Tautan pratinjau ASN belum tersedia.');
+      return;
+    }
+    const { previewUrl, fileName, mimeType } = payload.data;
+    const isImage = String(mimeType || (asn && asn.mimeType) || '').startsWith('image/');
+    if (isImage && typeof openFullscreenImageFromDataUrl === 'function') {
+      openFullscreenImageFromDataUrl(previewUrl);
+      return;
+    }
+    if (typeof openPdfDocumentPreviewModal === 'function') {
+      openPdfDocumentPreviewModal({
+        title: `Lampiran ASN ${(asn && asn.nomorAsn) || ''}`.trim(),
+        fileName: fileName || (asn && asn.fileName) || 'dokumen-asn.pdf',
+        previewUrl,
+        downloadUrl: previewUrl,
+        subtitle: asn && asn.filledByName ? `Diinput oleh ${asn.filledByName}` : 'Lampiran ASN'
+      });
+      return;
+    }
+    window.open(previewUrl, '_blank', 'noopener,noreferrer');
+  } catch (err) {
+    alert('Gagal membuka pratinjau lampiran ASN.');
+  }
+}
+
 if (typeof window !== 'undefined') {
+  window.getScheduleAsnSummary = getScheduleAsnSummary;
+  window.fetchScheduleAsnStatusMap = fetchScheduleAsnStatusMap;
+  window.openScheduleAsnModal = openScheduleAsnModal;
+  window.closeScheduleAsnModal = closeScheduleAsnModal;
+  window.handleScheduleAsnFileChange = handleScheduleAsnFileChange;
+  window.handleSubmitScheduleAsn = handleSubmitScheduleAsn;
+  window.previewCurrentScheduleAsn = previewCurrentScheduleAsn;
   window.getScheduleInboundRecords = () => (Array.isArray(scheduleInboundRecords) ? scheduleInboundRecords : []);
   window.ensureMasterSkuLoadedForCreatePo = ensureMasterSkuLoadedForCreatePo;
   window.lookupMasterSkuForCreatePo = lookupMasterSkuForCreatePo;

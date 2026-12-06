@@ -239,32 +239,71 @@ const CLOUD_IDLE_FULL_PULL_MS = 90000;
 // Full pull periodik sebagai jaring pengaman (menangkap perubahan yang lolos dari meta)
 const CLOUD_FULL_PULL_INTERVAL_MS = 10 * 60 * 1000;
 
+let activeRefreshPromise = null;
+
+async function refreshAccessTokenOnce() {
+  if (activeRefreshPromise) {
+    return activeRefreshPromise;
+  }
+  activeRefreshPromise = (async () => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        return Boolean(res && res.ok);
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      return false;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+  return activeRefreshPromise;
+}
+
 async function fetchNoCache(url, options = {}) {
-  const { timeoutMs, ...rest } = options;
+  const { timeoutMs, _retriedAfterRefresh, ...rest } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Number(timeoutMs) || CLOUD_FETCH_TIMEOUT_MS);
-  let authToken = (typeof window !== 'undefined' && window.currentAuthToken)
+  const authToken = (typeof window !== 'undefined' && window.currentAuthToken)
     ? String(window.currentAuthToken).trim()
     : '';
-  if (!authToken && typeof sessionStorage !== 'undefined') {
-    try {
-      authToken = String(sessionStorage.getItem('oxy_auth_token_v157') || '').trim();
-    } catch (e) {}
-  }
   const mergedHeaders = { ...(rest.headers || {}) };
   if (authToken && !mergedHeaders.Authorization && !mergedHeaders.authorization) {
     mergedHeaders.Authorization = 'Bearer ' + authToken;
   }
+  const isRelativeApi = typeof url === 'string' && url.startsWith('/');
+  const fetchInit = {
+    ...rest,
+    ...(isRelativeApi && !rest.credentials ? { credentials: 'include' } : {}),
+    ...(Object.keys(mergedHeaders).length > 0 ? { headers: mergedHeaders } : {}),
+    cache: 'no-store',
+    signal: rest.signal || controller.signal
+  };
+
+  let res;
   try {
-    return await fetch(url, {
-      ...rest,
-      ...(Object.keys(mergedHeaders).length > 0 ? { headers: mergedHeaders } : {}),
-      cache: 'no-store',
-      signal: rest.signal || controller.signal
-    });
+    res = await fetch(url, fetchInit);
   } finally {
     clearTimeout(timer);
   }
+
+  const isAuthEndpoint = isRelativeApi && /^\/api\/auth\/(login|refresh|logout)\b/.test(url);
+  if (res && res.status === 401 && isRelativeApi && !isAuthEndpoint && !_retriedAfterRefresh) {
+    const refreshed = await refreshAccessTokenOnce();
+    if (refreshed) {
+      return fetchNoCache(url, { ...options, _retriedAfterRefresh: true });
+    }
+  }
+  return res;
 }
 
 // Kunci sinkronisasi tahan-basi: kalau proses sync sebelumnya menggantung (misal
@@ -996,17 +1035,33 @@ function startCloudStream() {
   }
   try {
     const sseUrl = isMysqlMode ? '/api/meta/stream' : `${db1Url}/oxygen_bekasi/meta.json`;
-    cloudEventSource = new EventSource(sseUrl);
+    cloudEventSource = isMysqlMode ? new EventSource(sseUrl, { withCredentials: true }) : new EventSource(sseUrl);
+    let connectingStallTimer = null;
+    const clearStallTimer = () => {
+      if (connectingStallTimer) {
+        clearTimeout(connectingStallTimer);
+        connectingStallTimer = null;
+      }
+    };
     cloudEventSource.onopen = () => {
+      clearStallTimer();
       cloudStreamRetryDelay = 5000;
       updateCloudBadge(true);
     };
     cloudEventSource.onerror = () => {
       updateCloudBadge(false);
-      // Biarkan EventSource mencoba ulang sendiri selama masih CONNECTING.
-      // Jika sudah CLOSED (server memutus permanen), bangunkan ulang stream.
       if (cloudEventSource && cloudEventSource.readyState === EventSource.CLOSED) {
+        clearStallTimer();
         scheduleCloudStreamRetry();
+      } else if (!connectingStallTimer) {
+        connectingStallTimer = setTimeout(() => {
+          connectingStallTimer = null;
+          if (cloudEventSource && cloudEventSource.readyState !== EventSource.OPEN) {
+            cloudEventSource.close();
+            cloudEventSource = null;
+            scheduleCloudStreamRetry();
+          }
+        }, 30000);
       }
     };
     const triggerDebouncedMetaCheck = () => {
@@ -1254,8 +1309,14 @@ async function checkMetaAndSyncSilent(forceRefreshChart = false) {
         const protectFn = typeof mergeAndProtectUsers === 'function' ? mergeAndProtectUsers : (typeof ensureOnlySuperuserSeedAndCleanUsers === 'function' ? ensureOnlySuperuserSeedAndCleanUsers : null);
         const currentLocal = (typeof getUsersList === 'function') ? getUsersList() : [];
         if (Array.isArray(usersData) && usersData.length > 0) {
-          const mergedUsers = protectFn ? protectFn(usersData, currentLocal) : usersData;
+          // Gunakan daftar user dari server sebagai source of truth agar user yang dihapus di DB tidak ter-upload ulang dari localStorage
+          const mergedUsers = usersData;
           safeSetItem(USERS_STORAGE_KEY, JSON.stringify(mergedUsers));
+          try {
+            if (typeof OXY_USERS_BACKUP_STORAGE_KEY !== 'undefined') {
+              localStorage.setItem(OXY_USERS_BACKUP_STORAGE_KEY, JSON.stringify(mergedUsers));
+            }
+          } catch (e) {}
           if (currentUser) {
             const updatedSelf = mergedUsers.find(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
             if (updatedSelf) {
@@ -1269,10 +1330,6 @@ async function checkMetaAndSyncSilent(forceRefreshChart = false) {
           }
           if (typeof populateMyProfileForm === 'function') {
             populateMyProfileForm();
-          }
-          // Self-heal Cloud DB 2 jika ada data akun yang hilang di cloud
-          if (mergedUsers.length > usersData.length) {
-            pushUsersToCloud(mergedUsers).catch(() => null);
           }
         } else {
           // Cloud mengembalikan array kosong/null: JANGAN HAPUS LOKAL! Self-heal ke cloud
@@ -1494,8 +1551,14 @@ async function pullFromCloudSilent(forceRefreshChart = false, forceFullPull = fa
     const protectFn = typeof mergeAndProtectUsers === 'function' ? mergeAndProtectUsers : (typeof ensureOnlySuperuserSeedAndCleanUsers === 'function' ? ensureOnlySuperuserSeedAndCleanUsers : null);
     const localUsers = (typeof getUsersList === 'function') ? getUsersList() : [];
     if (Array.isArray(usersData) && usersData.length > 0) {
-      const mergedUsers = protectFn ? protectFn(usersData, localUsers) : usersData;
+      // Gunakan daftar user dari server sebagai source of truth agar user yang dihapus di DB tidak ter-upload ulang dari localStorage
+      const mergedUsers = usersData;
       safeSetItem(USERS_STORAGE_KEY, JSON.stringify(mergedUsers));
+      try {
+        if (typeof OXY_USERS_BACKUP_STORAGE_KEY !== 'undefined') {
+          localStorage.setItem(OXY_USERS_BACKUP_STORAGE_KEY, JSON.stringify(mergedUsers));
+        }
+      } catch (e) {}
       if (currentUser) {
         const updatedSelf = mergedUsers.find(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
         if (updatedSelf) {
@@ -1504,8 +1567,11 @@ async function pullFromCloudSilent(forceRefreshChart = false, forceFullPull = fa
           if (typeof renderHeaderUserStatus === 'function') renderHeaderUserStatus();
         }
       }
-      if (mergedUsers.length > usersData.length) {
-        pushUsersToCloud(mergedUsers).catch(() => null);
+      if (typeof renderUserManagementTable === 'function') {
+        renderUserManagementTable();
+      }
+      if (typeof populateMyProfileForm === 'function') {
+        populateMyProfileForm();
       }
     } else {
       const safeUsers = protectFn ? protectFn([], localUsers) : localUsers;
@@ -1695,6 +1761,12 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   const urls = getMultiDbUrls();
   let updated = false;
 
+  function isValidPhotoMediaValue(val) {
+    if (!val) return false;
+    const s = String(val);
+    return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
+  }
+
   const needGatePhoto = options.gate !== false && (
     (r.hasFotoMasuk && !r.fotoMasuk) ||
     (r.hasFotoKeluar && !r.fotoKeluar) ||
@@ -1704,19 +1776,25 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   if (needGatePhoto) {
     try {
       let pGate = null;
-      const res4 = await fetchNoCache(`${urls.db4}/oxygen_bekasi/photos_gate/${encodeURIComponent(r.id)}.json`);
-      if (res4.ok) pGate = await res4.json();
+      const gateUrl = USE_MYSQL_BACKEND
+        ? `${urls.db4}/api/photos/gate/${encodeURIComponent(r.id)}?mode=url`
+        : `${urls.db4}/oxygen_bekasi/photos_gate/${encodeURIComponent(r.id)}.json`;
+      const res4 = await fetchNoCache(gateUrl);
+      if (res4.ok) {
+        const parsed = await res4.json();
+        pGate = parsed?.data || parsed;
+      }
       if (!pGate) {
         const legRes = await fetchNoCache(`${urls.db1}/oxygen_bekasi/queues/${encodeURIComponent(r.id)}.json`);
         if (legRes.ok) pGate = await legRes.json();
       }
       if (pGate) {
-        if (pGate.fotoMasuk && String(pGate.fotoMasuk).startsWith('data:image')) {
+        if (isValidPhotoMediaValue(pGate.fotoMasuk)) {
           r.fotoMasuk = pGate.fotoMasuk;
           r.hasFotoMasuk = true;
           updated = true;
         }
-        if (pGate.fotoKeluar && String(pGate.fotoKeluar).startsWith('data:image')) {
+        if (isValidPhotoMediaValue(pGate.fotoKeluar)) {
           r.fotoKeluar = pGate.fotoKeluar;
           r.hasFotoKeluar = true;
           updated = true;
@@ -1738,30 +1816,38 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   if (needUnlPhoto) {
     try {
       let pUnl = null;
-      const res5 = await fetchNoCache(`${urls.db5}/oxygen_bekasi/photos_unloading/${encodeURIComponent(r.id)}.json`);
-      if (res5.ok) pUnl = await res5.json();
+      const unlUrl = USE_MYSQL_BACKEND
+        ? `${urls.db5}/api/photos/unloading/${encodeURIComponent(r.id)}?mode=url`
+        : `${urls.db5}/oxygen_bekasi/photos_unloading/${encodeURIComponent(r.id)}.json`;
+      const res5 = await fetchNoCache(unlUrl);
+      if (res5.ok) {
+        const parsed = await res5.json();
+        pUnl = parsed?.data || parsed;
+      }
       if (!pUnl) {
         const legRes = await fetchNoCache(`${urls.db1}/oxygen_bekasi/queues/${encodeURIComponent(r.id)}.json`);
         if (legRes.ok) pUnl = await legRes.json();
       }
       if (pUnl) {
-        if (pUnl.fotoStartUnloading && String(pUnl.fotoStartUnloading).startsWith('data:image')) {
+        if (isValidPhotoMediaValue(pUnl.fotoStartUnloading)) {
           r.fotoStartUnloading = pUnl.fotoStartUnloading;
           r.hasFotoStart = true;
           updated = true;
         }
-        if (pUnl.fotoFinishUnloading && String(pUnl.fotoFinishUnloading).startsWith('data:image')) {
+        if (isValidPhotoMediaValue(pUnl.fotoFinishUnloading)) {
           r.fotoFinishUnloading = pUnl.fotoFinishUnloading;
           r.hasFotoFinish = true;
           updated = true;
         }
-        if (pUnl.fotoBarangUnloading && String(pUnl.fotoBarangUnloading).startsWith('data:image')) {
-          r.fotoBarangUnloading = pUnl.fotoBarangUnloading;
+        const barangPic = pUnl.fotoBarangUnloading || pUnl.fotoTotalBarang;
+        if (isValidPhotoMediaValue(barangPic)) {
+          r.fotoBarangUnloading = barangPic;
           r.hasFotoBarang = true;
           updated = true;
         }
-        if (pUnl.fotoDokumenUnloading && String(pUnl.fotoDokumenUnloading).startsWith('data:image')) {
-          r.fotoDokumenUnloading = pUnl.fotoDokumenUnloading;
+        const docPic = pUnl.fotoDokumenUnloading || pUnl.fotoSuratJalan;
+        if (isValidPhotoMediaValue(docPic)) {
+          r.fotoDokumenUnloading = docPic;
           r.hasFotoDokumen = true;
           updated = true;
         }
@@ -2085,6 +2171,16 @@ async function saveFuChatMessageToDB11(recordId, ticketId, messageObj) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(msgWire)
     });
+    if (res && res.status === 423) {
+      const errBody = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        locked: true,
+        status: 423,
+        code: errBody.code || 'TICKET_LOCKED',
+        message: errBody.message || 'Tiket sudah ditutup — balasan tidak dapat dikirim'
+      };
+    }
     return Boolean(res && res.ok);
   } catch (e) {
     console.warn('Gagal simpan chat message ke DB 11:', e);
@@ -2845,28 +2941,142 @@ async function pushSingleRecordToCloud(record, options = { includePhotos: true }
     ];
     await Promise.all(textTasks);
 
-    // 2. Kirim foto ke DB 4 & DB 5 secara terpisah agar kendala foto tidak memblokir update status teks
+    // Helper upload foto langsung ke Object Storage via Presigned PUT + Commit
+    async function uploadSlotViaPresign(baseUrl, refType, refId, slot, dataUrl) {
+      if (!dataUrl || !String(dataUrl).startsWith('data:')) return false;
+      try {
+        const m = String(dataUrl).match(/^data:([^;]+);base64,(.*)$/s);
+        if (!m) return false;
+        const mime = m[1] || 'image/jpeg';
+        const binStr = atob(m[2]);
+        const bytesArr = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytesArr[i] = binStr.charCodeAt(i);
+        const blob = new Blob([bytesArr], { type: mime });
+
+        let checksumSha256 = null;
+        if (typeof crypto !== 'undefined' && crypto.subtle) {
+          const digest = await crypto.subtle.digest('SHA-256', bytesArr);
+          checksumSha256 = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        const presignRes = await fetchNoCache(`${baseUrl}/api/media/presign-put`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refType, refId, slot, mime, bytes: blob.size }),
+          timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+        });
+        if (!presignRes.ok) return false;
+        const presignJson = await presignRes.json();
+        const p = presignJson?.data;
+        if (!p?.uploadUrl || !p?.storageKey) return false;
+
+        const putUrl = p.uploadUrl.startsWith('/') ? `${baseUrl}${p.uploadUrl}` : p.uploadUrl;
+        const putRes = await fetch(putUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': mime },
+          body: blob
+        });
+        if (!putRes.ok) return false;
+
+        const commitRes = await fetchNoCache(`${baseUrl}/api/media/commit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refType,
+            refId,
+            slot,
+            storageKey: p.storageKey,
+            mime,
+            bytes: blob.size,
+            checksumSha256
+          }),
+          timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+        });
+        return commitRes.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    // 2. Kirim foto ke Object Storage (presigned PUT + commit), fallback ke endpoint compat
     const photoTasks = [];
     if (options.includePhotos !== false && Object.keys(gatePhotos).length > 0) {
-      photoTasks.push(
-        fetchNoCache(`${urls.db4}/oxygen_bekasi/photos_gate/${encodedId}.json`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(gatePhotos),
-          timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
-        }).catch(err => console.warn('Gagal kirim foto gate ke DB 4:', err))
-      );
+      if (USE_MYSQL_BACKEND) {
+        photoTasks.push((async () => {
+          const fallbackPayload = {};
+          for (const [slot, val] of Object.entries(gatePhotos)) {
+            const ok = await uploadSlotViaPresign(urls.db4, 'gate_photo', record.id, slot, val);
+            if (!ok) fallbackPayload[slot] = val;
+          }
+          if (Object.keys(fallbackPayload).length > 0) {
+            try {
+              const fbRes = await fetchNoCache(`${urls.db4}/api/photos/gate/${encodedId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(fallbackPayload),
+                timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+              });
+              if (!fbRes.ok) throw new Error(`HTTP ${fbRes.status}`);
+            } catch {
+              for (const [slot, val] of Object.entries(fallbackPayload)) {
+                enqueueFailedUpload(record.id, 'gate_photo', slot, val);
+              }
+            }
+          }
+        })().catch(err => console.warn('Gagal kirim foto gate ke object storage:', err)));
+      } else {
+        photoTasks.push(
+          fetchNoCache(`${urls.db4}/oxygen_bekasi/photos_gate/${encodedId}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(gatePhotos),
+            timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+          }).catch(err => console.warn('Gagal kirim foto gate ke DB 4:', err))
+        );
+      }
     }
 
     if (options.includePhotos !== false && Object.keys(unlPhotos).length > 0) {
-      photoTasks.push(
-        fetchNoCache(`${urls.db5}/oxygen_bekasi/photos_unloading/${encodedId}.json`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(unlPhotos),
-          timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
-        }).catch(err => console.warn('Gagal kirim foto bongkar ke DB 5:', err))
-      );
+      if (USE_MYSQL_BACKEND) {
+        const unlSlotMap = {
+          fotoStartUnloading: 'fotoStartUnloading',
+          fotoFinishUnloading: 'fotoFinishUnloading',
+          fotoBarangUnloading: 'fotoTotalBarang',
+          fotoDokumenUnloading: 'fotoSuratJalan'
+        };
+        photoTasks.push((async () => {
+          const fallbackPayload = {};
+          for (const [rawKey, val] of Object.entries(unlPhotos)) {
+            const slot = unlSlotMap[rawKey] || rawKey;
+            const ok = await uploadSlotViaPresign(urls.db5, 'unloading_photo', record.id, slot, val);
+            if (!ok) fallbackPayload[slot] = val;
+          }
+          if (Object.keys(fallbackPayload).length > 0) {
+            try {
+              const fbRes = await fetchNoCache(`${urls.db5}/api/photos/unloading/${encodedId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(fallbackPayload),
+                timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+              });
+              if (!fbRes.ok) throw new Error(`HTTP ${fbRes.status}`);
+            } catch {
+              for (const [slot, val] of Object.entries(fallbackPayload)) {
+                enqueueFailedUpload(record.id, 'unloading_photo', slot, val);
+              }
+            }
+          }
+        })().catch(err => console.warn('Gagal kirim foto bongkar ke object storage:', err)));
+      } else {
+        photoTasks.push(
+          fetchNoCache(`${urls.db5}/oxygen_bekasi/photos_unloading/${encodedId}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(unlPhotos),
+            timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+          }).catch(err => console.warn('Gagal kirim foto bongkar ke DB 5:', err))
+        );
+      }
     }
 
     if (options.includePhotos !== false && record.pdfSjDoData && String(record.pdfSjDoData).startsWith('data:')) {
@@ -4922,12 +5132,125 @@ function switchTablePreviewTab(tab) {
   if (panelData) panelData.classList.toggle('hidden', tab !== 'data');
 }
 
+const UPLOAD_RETRY_QUEUE_KEY = 'oxy_upload_retry_queue_v1';
+
+function readUploadRetryQueue() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(UPLOAD_RETRY_QUEUE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUploadRetryQueue(items) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(UPLOAD_RETRY_QUEUE_KEY, JSON.stringify((items || []).slice(0, 20)));
+  } catch {
+    // Abaikan kuota penuh
+  }
+}
+
+function enqueueFailedUpload(refId, refType, slot, dataUrl) {
+  if (!refId || !refType || !slot || !dataUrl) return;
+  const items = readUploadRetryQueue().filter(
+    (it) => !(it.refId === refId && it.refType === refType && it.slot === slot)
+  );
+  items.push({ refId, refType, slot, dataUrl, queuedAtMs: Date.now() });
+  writeUploadRetryQueue(items);
+  updateGateOnlineRetryBanner();
+}
+
+function updateGateOnlineRetryBanner() {
+  if (typeof document === 'undefined') return;
+  const banner = document.getElementById('gateOnlineRetryBanner');
+  if (!banner) return;
+  const icon = document.getElementById('gateOnlineStatusIcon');
+  const text = document.getElementById('gateOnlineStatusText');
+  const retryBtn = document.getElementById('btnRetryGateUploadQueue');
+  const countEl = document.getElementById('gateRetryQueueCount');
+
+  const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+  const queue = readUploadRetryQueue();
+
+  if (countEl) countEl.textContent = String(queue.length);
+  if (retryBtn) retryBtn.classList.toggle('hidden', queue.length === 0 || !isOnline);
+
+  if (!isOnline) {
+    banner.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-rose-300 bg-rose-50 text-[12px] font-semibold text-rose-900';
+    if (icon) icon.className = 'fa-solid fa-triangle-exclamation text-rose-600 shrink-0';
+    if (text) text.textContent = 'Jaringan Terputus \u2014 Mode Offline Dinonaktifkan';
+  } else if (queue.length > 0) {
+    banner.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-[12px] font-semibold text-amber-900';
+    if (icon) icon.className = 'fa-solid fa-cloud-arrow-up text-amber-600 shrink-0';
+    if (text) text.textContent = `${queue.length} foto menunggu antrean unggah ulang`;
+  } else {
+    banner.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-[12px] font-semibold text-emerald-900';
+    if (icon) icon.className = 'fa-solid fa-wifi text-emerald-600 shrink-0';
+    if (text) text.textContent = 'Online \u2014 Siap kirim ke Server';
+  }
+}
+
+async function flushUploadRetryQueue() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateGateOnlineRetryBanner();
+    return { retried: 0, remaining: readUploadRetryQueue().length };
+  }
+  const queue = readUploadRetryQueue();
+  if (queue.length === 0) {
+    updateGateOnlineRetryBanner();
+    return { retried: 0, remaining: 0 };
+  }
+
+  const urls = getMultiDbUrls();
+  const remaining = [];
+  let retried = 0;
+
+  for (const item of queue) {
+    try {
+      const endpoint = item.refType === 'gate_photo'
+        ? `${urls.db4}/api/photos/gate/${encodeURIComponent(item.refId)}`
+        : `${urls.db5}/api/photos/unloading/${encodeURIComponent(item.refId)}`;
+      const res = await fetchNoCache(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [item.slot]: item.dataUrl }),
+        timeoutMs: CLOUD_FETCH_PHOTO_TIMEOUT_MS
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      retried++;
+    } catch {
+      remaining.push(item);
+    }
+  }
+
+  writeUploadRetryQueue(remaining);
+  updateGateOnlineRetryBanner();
+  return { retried, remaining: remaining.length };
+}
+
 if (typeof window !== 'undefined') {
   window.updateCloudBadge = updateCloudBadge;
   window.forceBidirectionalSyncAllDbs = forceBidirectionalSyncAllDbs;
   window.handleForceSyncMenuClick = handleForceSyncMenuClick;
   window.detectMysqlBackend = detectMysqlBackend;
   window.isMysqlMode = () => isMysqlMode;
+  window.enqueueFailedUpload = enqueueFailedUpload;
+  window.flushUploadRetryQueue = flushUploadRetryQueue;
+  window.updateGateOnlineRetryBanner = updateGateOnlineRetryBanner;
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('online', () => {
+      updateGateOnlineRetryBanner();
+      flushUploadRetryQueue().catch(() => null);
+    });
+    window.addEventListener('offline', () => {
+      updateGateOnlineRetryBanner();
+    });
+  }
 
   window.loadDatabaseSchemaAndErd = loadDatabaseSchemaAndErd;
   window.switchErdTab = switchErdTab;

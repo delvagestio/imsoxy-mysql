@@ -10,7 +10,7 @@ import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import pool, { query, withTransaction, testConnection } from '../server/config/database.js';
-import { hashPasswordScrypt } from '../server/utils/authSecurity.js';
+import { hashPasswordArgon2id } from '../server/utils/authSecurity.js';
 import { formatDateSql as formatDate, formatDateTimeSql as formatDateTime } from '../server/utils/sqlDate.js';
 
 const CLUSTERS = {

@@ -8,23 +8,25 @@ const assert = require('assert');
 const { spawn } = require('child_process');
 const path = require('path');
 
-const BASE_URL = 'http://127.0.0.1:5000';
+const TEST_PORT = process.env.TEST_PORT || '5000';
+const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
 let serverProcess = null;
 
 async function ensureBackendRunning() {
   try {
     const res = await fetch(`${BASE_URL}/api/health`, { signal: AbortSignal.timeout(1000) });
     if (res.ok) {
-      console.log('ℹ️ Menggunakan instance Backend API yang sedang aktif di port 5000.\n');
+      console.log(`ℹ️ Menggunakan instance Backend API yang sedang aktif di port ${TEST_PORT}.\n`);
       return;
     }
   } catch (e) {
     // Server belum berjalan
   }
 
-  console.log('🚀 Memulai instance Backend API server sementara untuk pengujian...');
+  console.log(`🚀 Memulai instance Backend API server sementara untuk pengujian di port ${TEST_PORT}...`);
   const serverPath = path.resolve(__dirname, '../server/server.js');
   serverProcess = spawn(process.execPath, [serverPath], {
+    env: { ...process.env, PORT: TEST_PORT },
     stdio: 'ignore',
     detached: false
   });
@@ -112,7 +114,7 @@ async function runTests() {
     assert.ok(health.database.includes('MySQL'), 'Database indicates MySQL');
     pass('1. Backend API Health Check & Security Headers mengonfirmasi status ONLINE dan MySQL');
 
-    // 2. Auth Login
+    // 2. Auth Login + httpOnly Cookie + Revocable Refresh Token
     const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -120,7 +122,42 @@ async function runTests() {
     });
     const loginData = await loginRes.json();
     assert.ok(loginRes.status === 200 || loginRes.status === 401, 'Login endpoint berfungsi');
-    pass('2. Endpoint /api/auth/login merespons dengan benar');
+    if (loginRes.status === 200) {
+      const setCookies = loginRes.headers.getSetCookie ? loginRes.headers.getSetCookie() : [];
+      const accessCookie = setCookies.find(c => c.startsWith('oxy_access_token='));
+      const refreshCookie = setCookies.find(c => c.startsWith('oxy_refresh_token='));
+      assert.ok(accessCookie && accessCookie.includes('HttpOnly'), 'Cookie oxy_access_token httpOnly diterbitkan');
+      assert.ok(refreshCookie && refreshCookie.includes('HttpOnly'), 'Cookie oxy_refresh_token httpOnly diterbitkan');
+
+      const accessPair = accessCookie.split(';')[0];
+      const refreshPair = refreshCookie.split(';')[0];
+
+      const sessRes = await fetch(`${BASE_URL}/api/auth/session`, {
+        headers: { Cookie: accessPair }
+      });
+      assert.strictEqual(sessRes.status, 200, 'GET /api/auth/session valid dengan cookie httpOnly');
+
+      const refreshRes = await fetch(`${BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { Cookie: refreshPair }
+      });
+      assert.strictEqual(refreshRes.status, 200, 'POST /api/auth/refresh merotasi refresh token');
+      const rotatedCookies = refreshRes.headers.getSetCookie ? refreshRes.headers.getSetCookie() : [];
+      const newRefreshPair = (rotatedCookies.find(c => c.startsWith('oxy_refresh_token=')) || refreshPair).split(';')[0];
+
+      const logoutRes = await fetch(`${BASE_URL}/api/auth/logout`, {
+        method: 'POST',
+        headers: { Cookie: newRefreshPair }
+      });
+      assert.strictEqual(logoutRes.status, 200, 'POST /api/auth/logout berhasil mencabut refresh token');
+
+      const revokedRes = await fetch(`${BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { Cookie: newRefreshPair }
+      });
+      assert.strictEqual(revokedRes.status, 401, 'Refresh token yang sudah dicabut ditolak dengan HTTP 401');
+    }
+    pass('2. Endpoint /api/auth/login, httpOnly cookie, & revocable refresh token valid');
 
     // 3. Users & Roles (Non-brittle thresholds TST-01 + Masked Passwords SEC-01 + Security Headers SEC-04)
     const [usersRes, rolesRes] = await Promise.all([
@@ -131,9 +168,9 @@ async function runTests() {
     const users = await usersRes.json();
     const roles = await rolesRes.json();
     assert.ok(users.success && Array.isArray(users.data) && users.data.length >= 1, 'Users loaded >= 1');
-    assert.ok(users.data.every(u => typeof u.password === 'string' && u.password.length > 0 && !u.password.startsWith('scrypt$')), 'Seluruh password user di GET /api/users dikembalikan utuh sesuai akun');
+    assert.ok(users.data.every(u => u.password === '********' && u.hasPassword === true), 'Seluruh password user di GET /api/users dimasking (********) tanpa membocorkan hash/plaintext');
     assert.ok(roles.success && Array.isArray(roles.data) && roles.data.length >= 7, 'Roles loaded >= 7');
-    pass(`3. Endpoint /api/users (${users.data.length} users, password utuh) dan /api/roles (${roles.data.length} roles) valid`);
+    pass(`3. Endpoint /api/users (${users.data.length} users, masked) dan /api/roles (${roles.data.length} roles) valid`);
 
     // 4. Inbound Gate CRUD
     const saveGateRes = await fetch(`${BASE_URL}/api/gate`, {
@@ -184,11 +221,12 @@ async function runTests() {
     pass('5. CRUD Inbound Unloading di MySQL berjalan sukses');
 
     // 6. Media Gate & Unloading Photos
+    const testGateInB64 = Buffer.from('TEST_GATE_IN_JPEG').toString('base64');
     const savePhotoGRes = await fetch(`${BASE_URL}/api/photos/gate/${testGateId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        fotoMasuk: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD_TEST_GATE_IN',
+        fotoMasuk: `data:image/jpeg;base64,${testGateInB64}`,
         fotoKeluar: null
       })
     });
@@ -196,8 +234,59 @@ async function runTests() {
 
     const getPhotoGRes = await fetch(`${BASE_URL}/api/photos/gate/${testGateId}`);
     const getPhotoG = await getPhotoGRes.json();
-    assert.ok(getPhotoG.data.fotoMasuk.includes('TEST_GATE_IN'), 'Foto gate retrieved');
-    pass('6. Penyimpanan dan pemanggilan Foto Gate (LONGTEXT) di MySQL valid');
+    assert.ok(getPhotoG.data.fotoMasuk.includes(testGateInB64), 'Foto gate retrieved');
+    assert.ok(getPhotoG.mediaObjects?.fotoMasuk?.url?.includes('/api/media/object'), 'Presigned GET URL tersedia');
+    pass('6. Penyimpanan dan pemanggilan Foto Gate via Object Storage (media_objects) valid');
+
+    // 6B. Presigned PUT + Commit + Presigned GET (Unloading Photo)
+    const presignPutRes = await fetch(`${BASE_URL}/api/media/presign-put`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refType: 'unloading_photo',
+        refId: testGateId,
+        slot: 'fotoStartUnloading',
+        mime: 'image/jpeg',
+        bytes: 16
+      })
+    });
+    assert.ok(presignPutRes.ok, 'Presign PUT OK');
+    const presignPut = await presignPutRes.json();
+    assert.ok(presignPut.data?.uploadUrl, 'Upload URL tersedia');
+
+    const dummyImgBuf = Buffer.from('JPEG_PRESIGN_TEST');
+    const putObjRes = await fetch(`${BASE_URL}${presignPut.data.uploadUrl}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: dummyImgBuf
+    });
+    assert.ok(putObjRes.ok, 'Presigned PUT upload binary OK');
+    const putObj = await putObjRes.json();
+
+    const commitRes = await fetch(`${BASE_URL}/api/media/commit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refType: 'unloading_photo',
+        refId: testGateId,
+        slot: 'fotoStartUnloading',
+        storageKey: presignPut.data.storageKey,
+        mime: 'image/jpeg',
+        bytes: dummyImgBuf.length,
+        checksumSha256: putObj.checksumSha256
+      })
+    });
+    assert.ok(commitRes.ok, 'Commit media_objects OK');
+
+    const getUnlUrlRes = await fetch(`${BASE_URL}/api/photos/unloading/${testGateId}?mode=url`);
+    const getUnlUrl = await getUnlUrlRes.json();
+    assert.ok(getUnlUrl.data.fotoStartUnloading.includes('/api/media/object'), 'Mode URL mengembalikan presigned GET URL');
+
+    const fetchSignedRes = await fetch(`${BASE_URL}${getUnlUrl.data.fotoStartUnloading}`);
+    assert.ok(fetchSignedRes.ok, 'Fetch presigned GET URL OK');
+    const downloadedBuf = Buffer.from(await fetchSignedRes.arrayBuffer());
+    assert.strictEqual(downloadedBuf.toString(), 'JPEG_PRESIGN_TEST', 'Konten binary object storage utuh');
+    pass('6B. Alur Presigned PUT -> Commit media_objects -> Presigned GET valid');
 
     // 7. PDF SJ/DO Documents CRUD
     const savePdfRes = await fetch(`${BASE_URL}/api/documents/pdf/${testGateId}`, {
@@ -447,6 +536,24 @@ async function runTests() {
       : (compatPoData && compatPoData[testPoId]);
     assert.ok(foundInCompat && foundInCompat.nomorPoAsn === 'PO-TEST-VALID-001', 'Compat /oxygen_bekasi/po_templates.json memuat PO template baru');
 
+    // 16B. Render PDF Template PO di server dengan SHA-256 hash dokumen & verifikasi arsip
+    const poPdfJsonRes = await fetch(`${BASE_URL}/api/po-templates/${testPoId}/pdf?format=json`);
+    assert.strictEqual(poPdfJsonRes.status, 200, 'GET /api/po-templates/:id/pdf?format=json HTTP 200');
+    const poPdfJson = await poPdfJsonRes.json();
+    assert.match(poPdfJson.data?.documentHash || '', /^[a-f0-9]{64}$/, 'documentHash SHA-256 64-hex valid');
+    assert.ok(poPdfJson.data?.url?.includes('/api/media/object'), 'Presigned GET URL arsip PDF tersedia');
+
+    const poPdfBinRes = await fetch(`${BASE_URL}/api/po-templates/${testPoId}/pdf`);
+    assert.strictEqual(poPdfBinRes.status, 200, 'GET /api/po-templates/:id/pdf HTTP 200');
+    assert.strictEqual(poPdfBinRes.headers.get('x-document-hash'), poPdfJson.data.documentHash, 'Header X-Document-Hash cocok');
+    const poPdfBuf = Buffer.from(await poPdfBinRes.arrayBuffer());
+    assert.ok(poPdfBuf.toString('utf8', 0, 8).startsWith('%PDF-1.4'), 'Stream PDF server valid (%PDF-1.4)');
+
+    const poPdfVerifyRes = await fetch(`${BASE_URL}/api/po-templates/${testPoId}/pdf/verify`);
+    assert.strictEqual(poPdfVerifyRes.status, 200, 'GET /api/po-templates/:id/pdf/verify HTTP 200');
+    const poPdfVerify = await poPdfVerifyRes.json();
+    assert.strictEqual(poPdfVerify.data?.verified, true, 'Verifikasi hash dokumen PDF di object storage valid');
+
     const delPoRes = await fetch(`${BASE_URL}/api/po-templates/${testPoId}`, { method: 'DELETE' });
     assert.strictEqual(delPoRes.status, 200, 'DELETE /api/po-templates/:id HTTP 200');
     const getAfterDelPo = await fetch(`${BASE_URL}/api/po-templates/${testPoId}`);
@@ -546,6 +653,34 @@ async function runTests() {
     assert.ok(getFuApiAfter.success && getFuApiAfter.data.submissions.length === 1, 'GET /api/followups/:id mengembalikan tiket dari MySQL');
     assert.strictEqual(getFuApiAfter.data.submissions[0].messages[0].text, 'Pesan QA Feedback Chat MySQL', 'GET /api/followups/:id mengembalikan messages.text');
     assert.strictEqual(getFuApiAfter.data.submissions[0].messages[0].messageText, 'Pesan QA Feedback Chat MySQL', 'GET /api/followups/:id mengembalikan messages.messageText');
+
+    // 17B. Kunci pengiriman pesan saat tiket CLOSED / Done Feedback (HTTP 423)
+    const closeTicketRes = await fetch(`${BASE_URL}/api/followups/${testFuId}/tickets/${testTicketId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: testTicketId,
+        ticketCode: '#TKT-001',
+        kolom: 'BARANG DAMAGE (BARANG TIDAK LAYAK JUAL)',
+        isDone: true,
+        status: 'CLOSED'
+      })
+    });
+    assert.ok(closeTicketRes.ok, 'Menutup tiket FU berhasil');
+
+    const lockedMsgRes = await fetch(`${BASE_URL}/api/followups/${testFuId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ticketId: testTicketId,
+        senderName: 'Seller QA',
+        senderRole: 'Seller',
+        text: 'Pesan yang seharusnya ditolak'
+      })
+    });
+    assert.strictEqual(lockedMsgRes.status, 423, 'Pengiriman pesan pada tiket CLOSED dikunci dengan HTTP 423');
+    const lockedMsgBody = await lockedMsgRes.json();
+    assert.strictEqual(lockedMsgBody.locked, true, 'Payload mengembalikan locked: true');
     pass('17. Persistensi Multi-Ticket & Group Chat (text + messageText) di MySQL via compat route valid');
 
     // 18. Meta Endpoint includes createPoUpdatedAt
@@ -613,7 +748,31 @@ async function runTests() {
     } finally {
       await dbPool.end().catch(() => {});
     }
-    pass('19. Negative & Security Boundary Checks (401/400/404) serta EXPLAIN idx_sku_kode & Batch Insert (TST-02/SQL-01/SQL-03) valid');
+    // 19.6 Centralized RBAC permission -> route mapping & 403 Forbidden enforcement
+    const rbacRoutesRes = await fetch(`${BASE_URL}/api/rbac/routes`);
+    assert.strictEqual(rbacRoutesRes.status, 200, 'GET /api/rbac/routes HTTP 200');
+    const rbacRoutesJson = await rbacRoutesRes.json();
+    assert.ok(rbacRoutesJson.success && Array.isArray(rbacRoutesJson.data) && rbacRoutesJson.data.length >= 15, 'Pemetaan terpusat permission -> route tersedia');
+
+    const { signSessionToken } = await import('../server/utils/authSecurity.js');
+    const securityToken = signSessionToken({ username: 'sec_test', role: 'Security' });
+    const forbiddenUserWriteRes = await fetch(`${BASE_URL}/api/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${securityToken}`
+      },
+      body: JSON.stringify({ username: 'TEST_RBAC_BLOCK', fullName: 'Blocked' })
+    });
+    assert.strictEqual(forbiddenUserWriteRes.status, 403, 'Role Security tanpa izin can_manage_users ditolak HTTP 403 di POST /api/users');
+
+    // 19.7 Audit Log perubahan sensitif (/api/audit-logs)
+    const auditLogsRes = await fetch(`${BASE_URL}/api/audit-logs?limit=10`);
+    assert.strictEqual(auditLogsRes.status, 200, 'GET /api/audit-logs HTTP 200');
+    const auditLogsJson = await auditLogsRes.json();
+    assert.ok(auditLogsJson.success && Array.isArray(auditLogsJson.data) && auditLogsJson.data.length >= 1, 'Audit log mencatat aktivitas sensitif');
+
+    pass('19. Negative & Security Boundary Checks (401/403/400/404), RBAC Terpusat, Audit Log, serta EXPLAIN idx_sku_kode & Batch Insert valid');
 
     // Final Clean Teardown verification
     await cleanAllTestData();
