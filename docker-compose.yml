@@ -17,8 +17,8 @@ services:
       PORT: 5000
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: Asia/Jakarta
-      TRUST_PROXY: ${TRUST_PROXY:-1}
-      DB_HOST: ${DB_HOST:-host.docker.internal}
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      DB_HOST: ${DB_HOST:-imsoxy-db}
       DB_PORT: ${DB_PORT:-3306}
       DB_USER: ${DB_USER:-imsoxy_app}
       DB_PASSWORD: ${DB_PASSWORD:-}
@@ -29,12 +29,19 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-https://ims.oxycom.web.id,http://100.103.198.89:16001}
       MEDIA_STORAGE_DIR: /app/storage/objects
     ports:
-      - "${APP_PORT:-16001}:5000"
+      - "${APP_BIND:-127.0.0.1:5000}:5000"
     volumes:
       - ./storage/objects:/app/storage/objects
+    networks:
+      - imsoxy_net
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/ready || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 20s
+
+networks:
+  imsoxy_net:
+    external: true
+    name: ${DOCKER_DB_NETWORK:-imsoxy_default}

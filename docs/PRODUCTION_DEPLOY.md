@@ -7,8 +7,8 @@ Dokumen ini menjelaskan langkah deploy aplikasi **Oxygen Commerce IMS** ke lingk
 ## 1. Prasyarat di Ubuntu Homeserver
 
 - Docker Engine dan Docker Compose plugin aktif.
-- Container MariaDB `database_imsoxycom` sudah berjalan dan dapat diakses pada port `3306` via `host.docker.internal` atau IP Tailscale `100.103.198.89`.
-- Reverse proxy (Cloudflare Tunnel / Nginx / Caddy) meneruskan domain `https://ims.oxycom.web.id` ke `http://127.0.0.1:16001`.
+- Container MariaDB `imsoxy-db` (`database_imsoxycom`) sudah berjalan pada jaringan Docker `imsoxy_default`.
+- Nginx host pada port `16001` meneruskan trafik ke `127.0.0.1:5000`, dan Cloudflare Tunnel melayani `https://ims.oxycom.web.id`.
 
 ---
 
