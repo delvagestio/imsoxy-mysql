@@ -1,5 +1,6 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'crypto';
 import express from 'express';
 import pool from '../server/config/database.js';
 import { createApp, createErrorHandler } from '../server/app.js';
@@ -8,7 +9,7 @@ import { createCompatRbacMiddleware } from '../server/middleware/rbacMiddleware.
 import { isAllowedMediaMime } from '../server/services/mediaRepository.js';
 import { createPresignedGetUrl, verifySignedUrlParams } from '../server/services/objectStorage.js';
 import { createCompatReq, invokeController } from '../server/utils/compatAdapter.js';
-import { signSessionToken } from '../server/utils/authSecurity.js';
+import { hashPasswordArgon2id, signSessionToken, verifyPasswordArgon2id } from '../server/utils/authSecurity.js';
 import { getClientIp, getCookieValue, resolveRequestActor } from '../server/utils/requestContext.js';
 import sseHub from '../server/sse/sseHub.js';
 
@@ -201,4 +202,28 @@ test('revokeUserTokens menolak pencabutan sesi milik pengguna lain oleh non-admi
   );
   assert.equal(statusCode, 403);
   assert.equal(body.success, false);
+});
+
+test('verifyPasswordArgon2id mendukung password asli, scrypt$, dan argon2id tanpa auto-upgrade', async () => {
+  assert.deepEqual(await verifyPasswordArgon2id('Secret123', 'Secret123'), {
+    valid: true,
+    needsUpgrade: false,
+  });
+  assert.deepEqual(await verifyPasswordArgon2id('WrongPass', 'Secret123'), {
+    valid: false,
+    needsUpgrade: false,
+  });
+
+  const argonHash = await hashPasswordArgon2id('Secret123');
+  assert.deepEqual(await verifyPasswordArgon2id('Secret123', argonHash), {
+    valid: true,
+    needsUpgrade: false,
+  });
+
+  const saltHex = crypto.randomBytes(16).toString('hex');
+  const scryptHex = crypto.scryptSync('Secret123', saltHex, 64).toString('hex');
+  assert.deepEqual(await verifyPasswordArgon2id('Secret123', `scrypt$${saltHex}$${scryptHex}`), {
+    valid: true,
+    needsUpgrade: false,
+  });
 });

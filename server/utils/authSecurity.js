@@ -32,8 +32,8 @@ export async function hashPasswordArgon2id(plain) {
 }
 
 /**
- * Verify a candidate plaintext password against a stored Argon2id hash (or scrypt$ for upgrade).
- * Plaintext legacy path is completely removed.
+ * Verify a candidate plaintext password against a stored password
+ * (Argon2id hash, scrypt$ hash, or original plaintext without mutating DB).
  * Returns { valid: boolean, needsUpgrade: boolean }
  */
 export async function verifyPasswordArgon2id(plain, stored) {
@@ -69,14 +69,17 @@ export async function verifyPasswordArgon2id(plain, stored) {
         return { valid: false, needsUpgrade: false };
       }
       const valid = crypto.timingSafeEqual(expectedBuf, actualBuf);
-      return { valid, needsUpgrade: valid };
+      return { valid, needsUpgrade: false };
     } catch {
       return { valid: false, needsUpgrade: false };
     }
   }
 
-  // Tolak plaintext legacy secara eksplisit
-  return { valid: false, needsUpgrade: false };
+  // Mendukung password asli (plaintext) tanpa mengubah kolom password di database
+  const plainDigest = crypto.createHash('sha256').update(plainStr, 'utf8').digest();
+  const storedDigest = crypto.createHash('sha256').update(storedStr, 'utf8').digest();
+  const valid = crypto.timingSafeEqual(plainDigest, storedDigest) && plainStr === storedStr;
+  return { valid, needsUpgrade: false };
 }
 
 /**

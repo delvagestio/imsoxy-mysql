@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { query, execute, withTransaction } from '../config/database.js';
-import { hashPasswordArgon2id, verifyPasswordArgon2id, signSessionToken } from '../utils/authSecurity.js';
+import { verifyPasswordArgon2id, signSessionToken } from '../utils/authSecurity.js';
 import { invalidateRolePermissionCache, loadRolePermissions } from '../middleware/rbacMiddleware.js';
 import { recordAuditLog } from '../services/auditLogger.js';
 import { logger } from '../utils/logger.js';
@@ -73,8 +73,8 @@ export async function login(req, res) {
       return res.status(403).json({ success: false, message: 'Akun ini telah dinonaktifkan' });
     }
 
-    // Verifikasi password secara ketat menggunakan argon2id (tanpa jalur plaintext legacy)
-    const { valid, needsUpgrade } = await verifyPasswordArgon2id(password, user.password);
+    // Verifikasi password terhadap plaintext asli, scrypt$, atau argon2id tanpa mengubah kolom password DB
+    const { valid } = await verifyPasswordArgon2id(password, user.password);
     if (!valid) {
       req.recordLoginFailure?.();
       await recordAuditLog({
@@ -89,11 +89,6 @@ export async function login(req, res) {
     }
 
     req.clearLoginFailures?.();
-
-    if (needsUpgrade) {
-      const upgradedHash = await hashPasswordArgon2id(password);
-      await execute('UPDATE users SET password = ? WHERE username = ?', [upgradedHash, user.username]);
-    }
 
     const roleRows = await query('SELECT * FROM roles WHERE role_name = ? LIMIT 1', [user.role]);
     const roleData = roleRows.length > 0 ? formatRoleRow(roleRows[0]) : null;
@@ -317,8 +312,8 @@ export async function saveUser(req, res) {
 
     const rawPwd = u.password !== undefined && u.password !== null ? String(u.password).trim() : '';
     const isMaskedOrEmpty = !rawPwd || rawPwd === '********' || rawPwd.startsWith('scrypt$') || rawPwd.startsWith('$argon2id$');
-    const insertPwd = await hashPasswordArgon2id(isMaskedOrEmpty ? '123456' : rawPwd);
-    const updatePwd = isMaskedOrEmpty ? null : await hashPasswordArgon2id(rawPwd);
+    const insertPwd = isMaskedOrEmpty ? '123456' : rawPwd;
+    const updatePwd = isMaskedOrEmpty ? null : rawPwd;
 
     const assignedRole = String(u.role || '').trim() || 'Security';
 
