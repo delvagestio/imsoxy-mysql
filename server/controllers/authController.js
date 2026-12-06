@@ -207,7 +207,7 @@ export async function logout(req, res) {
   }
 }
 
-export async function revokeUserTokens(req, res) {
+export async function revokeUserTokens(req, res, deps = {}) {
   try {
     const targetUsername = String(req.body?.username || req.authUser?.username || '').trim();
     if (!targetUsername) {
@@ -221,7 +221,11 @@ export async function revokeUserTokens(req, res) {
     if (req.authUser && targetUsername !== req.authUser.username) {
       const callerRole = String(req.authUser.role || '').trim();
       const isSuperuser = callerRole.toLowerCase() === 'superuser';
-      const roleRow = isSuperuser ? null : await loadRolePermissions(callerRole);
+      const resolveRolePermissions =
+        deps && typeof deps === 'object' && typeof deps.loadRolePermissions === 'function'
+          ? deps.loadRolePermissions
+          : loadRolePermissions;
+      const roleRow = isSuperuser ? null : await resolveRolePermissions(callerRole);
       if (!isSuperuser && !roleRow?.can_manage_users) {
         return res.status(403).json({
           success: false,

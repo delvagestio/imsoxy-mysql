@@ -194,6 +194,9 @@ test('revokeUserTokens menolak pencabutan sesi milik pengguna lain oleh non-admi
         body = payload;
         return this;
       },
+    },
+    {
+      loadRolePermissions: async () => ({ role_name: 'Security', can_manage_users: 0 }),
     }
   );
   assert.equal(statusCode, 403);
