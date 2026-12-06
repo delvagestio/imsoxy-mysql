@@ -756,6 +756,7 @@ runSection('11. Pembaruan Fitur, Tampilan & Animasi v1.5.4 (56 Skenario Mandiri)
   const scheduleInbCode = fs.readFileSync(path.join(__dirname, '..', 'public', 'schedule-inbound.js'), 'utf8');
   const stylesCss = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   const releaseNotesCandidates = [
+    path.join(__dirname, '..', 'docs', 'RELEASE_NOTES.md'),
     path.join(__dirname, '..', 'AI-Brain', 'RELEASE_NOTES_SQL.md'),
     path.join(__dirname, '..', 'AI-Brain', 'RELEASE-NOTES.md'),
     path.join(__dirname, '..', 'RELEASE-NOTES.md')
@@ -826,7 +827,7 @@ runSection('11. Pembaruan Fitur, Tampilan & Animasi v1.5.4 (56 Skenario Mandiri)
   // SUB-GROUP F: FOOTER COPYRIGHT, RELEASE NOTES & STANDAR v1.5.4 (10 SKENARIO)
   assert(indexHtml.includes('Delva Gestio') && indexHtml.includes('All rights reserved.'), 'TC11.47: Footer copyright diperbarui menjadi "© 2026 Delva Gestio. All rights reserved."');
   assert(indexHtml.includes('Created by') && indexHtml.includes('Delva Gestio'), 'TC11.48: Footer attribution diselaraskan menjadi "Created by Delva Gestio"');
-  assert(releaseNotesCandidates.some((p) => fs.existsSync(p)), 'TC11.49: Dokumen release notes tersedia di folder AI-Brain');
+  assert(releaseNotesCandidates.some((p) => fs.existsSync(p)), 'TC11.49: Dokumen release notes tersedia (docs/RELEASE_NOTES.md / AI-Brain)');
   assert((releaseNotesMd.includes('1.5.5') || releaseNotesMd.includes('v1.5.5') || releaseNotesMd.includes('1.5.4') || releaseNotesMd.includes('v1.5.4')) && releaseNotesMd.includes('350 Skenario'), 'TC11.50: Dokumen RELEASE-NOTES.md mencantumkan Versi 1.5.5/1.5.4 dan 350 Skenario QA/QC');
   assert(indexHtml.includes('id="releaseNotesModal"'), 'TC11.51: Modal in-app Release Notes #releaseNotesModal terpasang di DOM index.html');
   assert(indexHtml.includes('Version 1.5.7') || indexHtml.includes('Version 1.5.6') || indexHtml.includes('Version 1.5.5') || indexHtml.includes('Version 1.5.4'), 'TC11.52: In-app release notes menampilkan badge Versi aplikasi');
