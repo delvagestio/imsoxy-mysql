@@ -20,6 +20,7 @@ import { findAndCleanTestData } from '../../scripts/scan-and-clean-test-data.mjs
 import { loginRateLimiter } from '../middleware/securityMiddleware.js';
 import { requirePermissionForRoute, listRbacRouteMappings } from '../middleware/rbacMiddleware.js';
 import { getAuditLogs } from '../services/auditLogger.js';
+import { clearAllCache } from '../utils/readCache.js';
 
 const router = Router();
 router.use(requirePermissionForRoute);
@@ -146,6 +147,7 @@ router.delete('/notifications', notifCtrl.clearNotifications);
 router.post('/test/cleanup', async (req, res) => {
   try {
     const summary = await findAndCleanTestData({ dryRun: false });
+    clearAllCache();
     res.json({ success: true, message: 'Seluruh data pengujian berhasil dibersihkan', summary });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

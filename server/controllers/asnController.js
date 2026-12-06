@@ -9,6 +9,7 @@ import {
 } from '../services/asnStorageService.js';
 import { recordAuditLog } from '../services/auditLogger.js';
 import sseHub from '../sse/sseHub.js';
+import { invalidateCache } from '../utils/readCache.js';
 import { resolveRequestActor } from '../utils/requestContext.js';
 import { validateAsnPayload } from '../validators/asnValidator.js';
 
@@ -400,6 +401,7 @@ export async function createScheduleAsn(req, res) {
         lastRecordId: scheduleId,
       })
       .catch(() => {});
+    invalidateCache('schedules:');
 
     const preview = createAsnPreviewLink(savedRow?.media_storage_key);
 
@@ -590,6 +592,7 @@ export async function updateScheduleAsn(req, res) {
         lastRecordId: scheduleId,
       })
       .catch(() => {});
+    invalidateCache('schedules:');
 
     const preview = createAsnPreviewLink(savedRow?.media_storage_key);
 
@@ -793,6 +796,7 @@ export async function replaceScheduleAsnFile(req, res) {
         lastRecordId: scheduleId,
       })
       .catch(() => {});
+    invalidateCache('schedules:');
 
     const preview = createAsnPreviewLink(savedRow?.media_storage_key);
 

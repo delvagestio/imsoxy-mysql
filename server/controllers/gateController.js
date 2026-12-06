@@ -1,32 +1,39 @@
 import { query, execute, withTransaction } from '../config/database.js';
 import sseHub, { getWibDateStr } from '../sse/sseHub.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 import { formatDateSql, formatDateTimeSql } from '../utils/sqlDate.js';
 
 export async function getAllGate(req, res) {
   try {
-    const rows = await query('SELECT * FROM inbound_gate ORDER BY waktu_masuk DESC');
-    const formatted = rows.map(r => ({
-      id: r.id,
-      noAntrian: r.no_antrian,
-      tanggal: r.tanggal,
-      noPolisi: r.no_polisi,
-      tipeKendaraan: r.tipe_kendaraan,
-      namaDriver: r.nama_driver,
-      noHpDriver: r.no_hp_driver || '',
-      namaSupplier: r.nama_supplier,
-      status: r.status,
-      waktuMasuk: r.waktu_masuk,
-      securityMasuk: r.security_masuk || '',
-      waktuKeluar: r.waktu_keluar || '',
-      securityKeluar: r.security_keluar || '',
-      catatan: r.catatan || '',
-      scheduleId: r.schedule_id || '',
-      hasFotoMasuk: Boolean(r.has_foto_masuk),
-      hasFotoKeluar: Boolean(r.has_foto_keluar),
-      createdAtMs: Number(r.created_at_ms) || undefined,
-      updatedAtMs: Number(r.updated_at_ms) || undefined
-    }));
-    res.json({ success: true, data: formatted });
+    return await sendCachedJson(req, res, {
+      key: 'gate:all',
+      ttlMs: 10000,
+      compute: async () => {
+        const rows = await query('SELECT * FROM inbound_gate ORDER BY waktu_masuk DESC');
+        const formatted = rows.map(r => ({
+          id: r.id,
+          noAntrian: r.no_antrian,
+          tanggal: r.tanggal,
+          noPolisi: r.no_polisi,
+          tipeKendaraan: r.tipe_kendaraan,
+          namaDriver: r.nama_driver,
+          noHpDriver: r.no_hp_driver || '',
+          namaSupplier: r.nama_supplier,
+          status: r.status,
+          waktuMasuk: r.waktu_masuk,
+          securityMasuk: r.security_masuk || '',
+          waktuKeluar: r.waktu_keluar || '',
+          securityKeluar: r.security_keluar || '',
+          catatan: r.catatan || '',
+          scheduleId: r.schedule_id || '',
+          hasFotoMasuk: Boolean(r.has_foto_masuk),
+          hasFotoKeluar: Boolean(r.has_foto_keluar),
+          createdAtMs: Number(r.created_at_ms) || undefined,
+          updatedAtMs: Number(r.updated_at_ms) || undefined
+        }));
+        return { success: true, data: formatted };
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -143,6 +150,7 @@ export async function saveGate(req, res) {
       }
     });
 
+    invalidateCache('gate:');
     const parsedSeq = parseInt(r.noAntrian, 10) || 0;
     sseHub.broadcast({
       gateUpdatedAt: updatedAtMs,
@@ -184,6 +192,7 @@ export async function deleteGate(req, res) {
       await execute('INSERT INTO daily_queue_sequence (tanggal, last_sequence) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_sequence = ?', [gateDate, newMaxSeq, newMaxSeq]);
     }
 
+    invalidateCache('gate:', 'unloading:');
     sseHub.broadcast({
       lastRecordId: id,
       lastAction: 'GATE_DELETE',
@@ -200,6 +209,7 @@ export async function deleteSequenceDate(req, res) {
   try {
     const { date } = req.params;
     await execute('DELETE FROM daily_queue_sequence WHERE tanggal = ?', [date]);
+    invalidateCache('gate:');
     res.json({ success: true, message: `Sequence tanggal ${date} berhasil dihapus` });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -7,6 +7,7 @@ import { buildStorageKey, createPresignedGetUrl, deleteObject, getObject, putObj
 import { buildContentDispositionHeader } from '../services/documentPreviewService.js';
 import { upsertMediaObjectRow } from '../services/mediaRepository.js';
 import { validatePoTemplatePayload, resolvePoItemsWithMasterSku } from '../validators/poSchema.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 
 function formatPoItemRow(it, idx) {
   const rowNum = Number(it.row_number) || (idx + 1);
@@ -61,26 +62,32 @@ function formatPoHeaderRow(h, items = []) {
 
 export async function getAllPoTemplates(req, res) {
   try {
-    const headers = await query('SELECT * FROM inbound_po_templates ORDER BY updated_at_ms DESC, created_at DESC');
-    if (headers.length === 0) {
-      return res.json({ success: true, data: [] });
-    }
+    return await sendCachedJson(req, res, {
+      key: 'po:all',
+      ttlMs: 10000,
+      compute: async () => {
+        const headers = await query('SELECT * FROM inbound_po_templates ORDER BY updated_at_ms DESC, created_at DESC');
+        if (headers.length === 0) {
+          return { success: true, data: [] };
+        }
 
-    const ids = headers.map(h => h.id);
-    const itemRows = await query(
-      `SELECT * FROM inbound_po_template_items WHERE po_template_id IN (${ids.map(() => '?').join(',')}) ORDER BY \`row_number\` ASC, id ASC`,
-      ids
-    );
+        const ids = headers.map(h => h.id);
+        const itemRows = await query(
+          `SELECT * FROM inbound_po_template_items WHERE po_template_id IN (${ids.map(() => '?').join(',')}) ORDER BY \`row_number\` ASC, id ASC`,
+          ids
+        );
 
-    const itemsByPo = new Map();
-    for (const it of itemRows) {
-      if (!itemsByPo.has(it.po_template_id)) itemsByPo.set(it.po_template_id, []);
-      const list = itemsByPo.get(it.po_template_id);
-      list.push(formatPoItemRow(it, list.length));
-    }
+        const itemsByPo = new Map();
+        for (const it of itemRows) {
+          if (!itemsByPo.has(it.po_template_id)) itemsByPo.set(it.po_template_id, []);
+          const list = itemsByPo.get(it.po_template_id);
+          list.push(formatPoItemRow(it, list.length));
+        }
 
-    const formatted = headers.map(h => formatPoHeaderRow(h, itemsByPo.get(h.id) || []));
-    res.json({ success: true, data: formatted });
+        const formatted = headers.map(h => formatPoHeaderRow(h, itemsByPo.get(h.id) || []));
+        return { success: true, data: formatted };
+      }
+    });
   } catch (err) {
     console.error('Error getAllPoTemplates:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -254,6 +261,7 @@ export async function savePoTemplate(req, res) {
       }
     });
 
+    invalidateCache('po:');
     await sseHub.broadcast({
       createPoUpdatedAt: updatedAtMs,
       lastRecordId: id,
@@ -295,6 +303,7 @@ export async function deletePoTemplate(req, res) {
       await conn.execute('DELETE FROM inbound_po_templates WHERE id = ?', [id]);
     });
 
+    invalidateCache('po:');
     await sseHub.broadcast({
       createPoUpdatedAt: Date.now(),
       lastRecordId: id,

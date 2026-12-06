@@ -52,7 +52,7 @@ export const envSchema = z
       .trim()
       .min(1, 'DB_NAME tidak boleh kosong'),
     DB_CONNECTION_LIMIT: z.preprocess(
-      (val) => (val === undefined || val === '' ? 20 : val),
+      (val) => (val === undefined || val === '' ? 50 : val),
       z.coerce
         .number({ message: 'DB_CONNECTION_LIMIT harus berupa angka' })
         .int('DB_CONNECTION_LIMIT harus bilangan bulat')

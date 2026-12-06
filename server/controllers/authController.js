@@ -5,6 +5,7 @@ import { invalidateRolePermissionCache, loadRolePermissions } from '../middlewar
 import { recordAuditLog } from '../services/auditLogger.js';
 import { logger } from '../utils/logger.js';
 import { getClientIp, getCookieValue } from '../utils/requestContext.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 import { formatDateSql } from '../utils/sqlDate.js';
 
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 menit
@@ -451,8 +452,14 @@ export { ROLE_PERMISSION_COLUMNS };
 
 export async function getRoles(req, res) {
   try {
-    const rows = await query('SELECT * FROM roles ORDER BY role_name ASC');
-    res.json({ success: true, data: rows.map(formatRoleRow) });
+    return await sendCachedJson(req, res, {
+      key: 'roles:all',
+      ttlMs: 30000,
+      compute: async () => {
+        const rows = await query('SELECT * FROM roles ORDER BY role_name ASC');
+        return { success: true, data: rows.map(formatRoleRow) };
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -484,6 +491,7 @@ export async function saveRole(req, res) {
     );
 
     invalidateRolePermissionCache(roleName);
+    invalidateCache('roles:');
     await recordAuditLog({
       req,
       action: 'ROLE_SAVE',

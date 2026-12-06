@@ -1,4 +1,5 @@
 import { query, execute } from '../config/database.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 import { formatDateSql, formatDateTimeSql } from '../utils/sqlDate.js';
 
 export function normalizeScheduleStatus(rawStatusJadwal, legacyStatus) {
@@ -121,19 +122,32 @@ export async function getAllSchedules(req, res) {
     const tanggalFilter = String(req.query?.tanggal || '').trim();
     const qFilter = String(req.query?.q || '').trim().toLowerCase();
 
-    let rows;
-    try {
-      rows = await query(
-        `${SCHEDULE_WITH_ASN_SELECT} ORDER BY s.tanggal_kedatangan ASC, s.created_at_ms DESC`
-      );
-    } catch (err) {
-      if (!isMissingAsnSchemaError(err)) throw err;
-      rows = await query(
-        'SELECT * FROM inbound_schedules ORDER BY tanggal_kedatangan ASC, created_at_ms DESC'
-      );
+    const hasFilters = Boolean(statusJadwalFilter || asnStatusFilter || tanggalFilter || qFilter);
+
+    const loadAllSchedulesPayload = async () => {
+      let rows;
+      try {
+        rows = await query(
+          `${SCHEDULE_WITH_ASN_SELECT} ORDER BY s.tanggal_kedatangan ASC, s.created_at_ms DESC`
+        );
+      } catch (err) {
+        if (!isMissingAsnSchemaError(err)) throw err;
+        rows = await query(
+          'SELECT * FROM inbound_schedules ORDER BY tanggal_kedatangan ASC, created_at_ms DESC'
+        );
+      }
+      return { success: true, data: rows.map(formatScheduleRow) };
+    };
+
+    if (!hasFilters) {
+      return await sendCachedJson(req, res, {
+        key: 'schedules:all',
+        ttlMs: 10000,
+        compute: loadAllSchedulesPayload,
+      });
     }
 
-    let formatted = rows.map(formatScheduleRow);
+    let formatted = (await loadAllSchedulesPayload()).data;
 
     if (
       statusJadwalFilter === 'ada_di_schedule' ||
@@ -317,6 +331,7 @@ export async function saveSchedule(req, res) {
       ]
     );
 
+    invalidateCache('schedules:');
     res.json({ success: true, message: 'Jadwal inbound berhasil disimpan', id: s.id });
   } catch (err) {
     console.error('Error saveSchedule:', err);
@@ -328,6 +343,7 @@ export async function deleteSchedule(req, res) {
   try {
     const { id } = req.params;
     await execute('DELETE FROM inbound_schedules WHERE id = ?', [id]);
+    invalidateCache('schedules:');
     res.json({ success: true, message: 'Jadwal inbound berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

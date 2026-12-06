@@ -1,10 +1,12 @@
 import { syncFirebaseToMysql } from '../../scripts/sync-firebase-to-mysql.js';
 import sseHub from '../sse/sseHub.js';
+import { clearAllCache } from '../utils/readCache.js';
 
 export async function handleSyncFirebaseToMysql(req, res) {
   console.log('🔄 [API] Menerima permintaan sinkronisasi Firebase RTDB -> MySQL...');
   try {
     const stats = await syncFirebaseToMysql();
+    clearAllCache();
 
     sseHub.broadcast({
       gateUpdatedAt: Date.now(),

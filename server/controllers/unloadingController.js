@@ -1,44 +1,51 @@
 import { query, execute, withTransaction } from '../config/database.js';
 import sseHub from '../sse/sseHub.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 import { formatDateTimeSql } from '../utils/sqlDate.js';
 
 export async function getAllUnloading(req, res) {
   try {
-    const rows = await query('SELECT * FROM inbound_unloading');
-    const formatted = rows.map(u => ({
-      id: u.inbound_id,
-      namaBrand: u.nama_brand || '',
-      unloadingStatus: u.unloading_status,
-      qcOfficer: u.qc_officer || '',
-      adminSjOfficer: u.admin_sj_officer || '',
-      adminPdfSjOfficer: u.admin_pdf_sj_officer || '',
-      totalKoli: Number(u.total_koli) || 0,
-      totalPcs: Number(u.total_pcs) || 0,
-      totalPalet: Number(u.total_palet) || 0,
-      waktuStartUnloading: u.waktu_start_unloading || '',
-      waktuFinishUnloading: u.waktu_finish_unloading || '',
-      waktuUploadSj: u.waktu_upload_sj || '',
-      waktuUploadPdfSj: u.waktu_upload_pdf_sj || '',
-      pdfSjDoFileName: u.pdf_sj_do_filename || '',
-      pdfSjDoFileSize: Number(u.pdf_sj_do_filesize) || 0,
-      alasanLateAntrian: u.alasan_late_antrian || '',
-      petugasAlasanAntrian: u.petugas_alasan_antrian || '',
-      waktuInputAlasanAntrian: u.waktu_input_alasan_antrian || '',
-      alasanDelayBongkar: u.alasan_delay_bongkar || '',
-      petugasAlasanBongkar: u.petugas_alasan_bongkar || '',
-      waktuInputAlasanBongkar: u.waktu_input_alasan_bongkar || '',
-      waktuStartReceive: u.waktu_start_receive || '',
-      waktuFinishReceive: u.waktu_finish_receive || '',
-      statusSlaReceive: u.status_sla_receive || '',
-      alasanDelayReceive: u.alasan_delay_receive || '',
-      hasFotoStart: Boolean(u.has_foto_start),
-      hasFotoFinish: Boolean(u.has_foto_finish),
-      hasFotoBarang: Boolean(u.has_foto_barang),
-      hasFotoDokumen: Boolean(u.has_foto_dokumen),
-      hasPdfSjDo: Boolean(u.has_pdf_sj_do),
-      updatedAtMs: Number(u.updated_at_ms) || undefined
-    }));
-    res.json({ success: true, data: formatted });
+    return await sendCachedJson(req, res, {
+      key: 'unloading:all',
+      ttlMs: 10000,
+      compute: async () => {
+        const rows = await query('SELECT * FROM inbound_unloading');
+        const formatted = rows.map(u => ({
+          id: u.inbound_id,
+          namaBrand: u.nama_brand || '',
+          unloadingStatus: u.unloading_status,
+          qcOfficer: u.qc_officer || '',
+          adminSjOfficer: u.admin_sj_officer || '',
+          adminPdfSjOfficer: u.admin_pdf_sj_officer || '',
+          totalKoli: Number(u.total_koli) || 0,
+          totalPcs: Number(u.total_pcs) || 0,
+          totalPalet: Number(u.total_palet) || 0,
+          waktuStartUnloading: u.waktu_start_unloading || '',
+          waktuFinishUnloading: u.waktu_finish_unloading || '',
+          waktuUploadSj: u.waktu_upload_sj || '',
+          waktuUploadPdfSj: u.waktu_upload_pdf_sj || '',
+          pdfSjDoFileName: u.pdf_sj_do_filename || '',
+          pdfSjDoFileSize: Number(u.pdf_sj_do_filesize) || 0,
+          alasanLateAntrian: u.alasan_late_antrian || '',
+          petugasAlasanAntrian: u.petugas_alasan_antrian || '',
+          waktuInputAlasanAntrian: u.waktu_input_alasan_antrian || '',
+          alasanDelayBongkar: u.alasan_delay_bongkar || '',
+          petugasAlasanBongkar: u.petugas_alasan_bongkar || '',
+          waktuInputAlasanBongkar: u.waktu_input_alasan_bongkar || '',
+          waktuStartReceive: u.waktu_start_receive || '',
+          waktuFinishReceive: u.waktu_finish_receive || '',
+          statusSlaReceive: u.status_sla_receive || '',
+          alasanDelayReceive: u.alasan_delay_receive || '',
+          hasFotoStart: Boolean(u.has_foto_start),
+          hasFotoFinish: Boolean(u.has_foto_finish),
+          hasFotoBarang: Boolean(u.has_foto_barang),
+          hasFotoDokumen: Boolean(u.has_foto_dokumen),
+          hasPdfSjDo: Boolean(u.has_pdf_sj_do),
+          updatedAtMs: Number(u.updated_at_ms) || undefined
+        }));
+        return { success: true, data: formatted };
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -180,6 +187,7 @@ export async function saveUnloading(req, res) {
       ]
     );
 
+    invalidateCache('unloading:');
     sseHub.broadcast({
       unloadingUpdatedAt: updatedAtMs,
       lastRecordId: id,
@@ -201,6 +209,7 @@ export async function deleteUnloading(req, res) {
       await conn.execute('DELETE FROM inbound_photos_unloading WHERE inbound_id = ?', [id]);
       await conn.execute('DELETE FROM inbound_unloading WHERE inbound_id = ?', [id]);
     });
+    invalidateCache('unloading:');
     sseHub.broadcast({ lastRecordId: id, lastAction: 'UNLOADING_DELETE' });
     res.json({ success: true, message: 'Data unloading dan foto berhasil dihapus' });
   } catch (err) {

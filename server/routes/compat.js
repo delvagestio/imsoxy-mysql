@@ -21,6 +21,7 @@ import {
   sendCompatWrite,
 } from '../utils/compatAdapter.js';
 import { logger } from '../utils/logger.js';
+import { invalidateCache } from '../utils/readCache.js';
 
 const router = Router();
 router.use(createCompatRbacMiddleware());
@@ -149,6 +150,7 @@ router.delete('/roles/:name.json', async (req, res) => {
     const { name } = req.params;
     await execute('DELETE FROM roles WHERE role_name = ? AND is_system = 0', [name]);
     invalidateRolePermissionCache(name);
+    invalidateCache('roles:');
     await sseHub.updateMeta({ rolesUpdatedAt: Date.now() });
     res.json({ success: true });
   } catch (err) {
@@ -400,6 +402,7 @@ router.delete('/po_templates.json', async (req, res) => {
       await conn.execute('DELETE FROM inbound_po_template_items');
       await conn.execute('DELETE FROM inbound_po_templates');
     });
+    invalidateCache('po:');
     await sseHub.broadcast({ createPoUpdatedAt: Date.now(), lastRecordId: '', lastAction: 'CLEAR_DB12' });
     res.json({ success: true });
   } catch (err) {

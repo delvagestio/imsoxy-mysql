@@ -1,53 +1,63 @@
 import { query, execute, withTransaction } from '../config/database.js';
+import { invalidateCache, sendCachedJson } from '../utils/readCache.js';
 
 export async function getAllSku(req, res) {
   try {
     const { search, limit, offset } = req.query;
-    let sql = 'SELECT * FROM master_sku';
-    const params = [];
+    const loadSkuPayload = async () => {
+      let sql = 'SELECT * FROM master_sku';
+      const params = [];
 
-    if (search) {
-      sql += ' WHERE kode_sku LIKE ? OR sku_deskripsi LIKE ? OR sku_varian LIKE ?';
-      const term = `%${search}%`;
-      params.push(term, term, term);
+      if (search) {
+        sql += ' WHERE kode_sku LIKE ? OR sku_deskripsi LIKE ? OR sku_varian LIKE ?';
+        const term = `%${search}%`;
+        params.push(term, term, term);
+      }
+
+      sql += ' ORDER BY kode_sku ASC';
+
+      if (limit) {
+        sql += ' LIMIT ? OFFSET ?';
+        params.push(parseInt(limit, 10), parseInt(offset || 0, 10));
+      }
+
+      const rows = await query(sql, params);
+      const formatted = rows.map(s => ({
+        id: s.id,
+        sku: s.kode_sku,
+        kodeSku: s.kode_sku,
+        nama: s.sku_deskripsi,
+        namaBarang: s.sku_deskripsi,
+        skuDeskripsi: s.sku_deskripsi,
+        varian: s.sku_varian || '',
+        skuVarian: s.sku_varian || '',
+        status: s.status,
+        grossWeightGr: Number(s.gross_weight_gr) || 0,
+        netWeightGr: Number(s.net_weight_gr) || 0,
+        beratGr: Number(s.gross_weight_gr) || 0,
+        panjangCm: Number(s.length_cm) || 0,
+        lebarCm: Number(s.width_cm) || 0,
+        tinggiCm: Number(s.height_cm) || 0,
+        lengthCm: Number(s.length_cm) || 0,
+        widthCm: Number(s.width_cm) || 0,
+        heightCm: Number(s.height_cm) || 0,
+        cbmM3: Number(s.cbm_m3) || 0,
+        skuRules: s.sku_rules || 'FEFO',
+        isFefo: s.sku_rules === 'FEFO',
+        deskripsiRules: s.deskripsi_rules || '',
+        updatedBy: s.updated_by || '',
+        updatedAtMs: Number(s.updated_at_ms) || undefined
+      }));
+
+      return { success: true, count: formatted.length, data: formatted };
+    };
+
+    if (!search) {
+      const cacheKey = limit ? `sku:page:${parseInt(limit, 10)}:${parseInt(offset || 0, 10)}` : 'sku:all';
+      return await sendCachedJson(req, res, { key: cacheKey, ttlMs: 60000, compute: loadSkuPayload });
     }
 
-    sql += ' ORDER BY kode_sku ASC';
-
-    if (limit) {
-      sql += ' LIMIT ? OFFSET ?';
-      params.push(parseInt(limit, 10), parseInt(offset || 0, 10));
-    }
-
-    const rows = await query(sql, params);
-    const formatted = rows.map(s => ({
-      id: s.id,
-      sku: s.kode_sku,
-      kodeSku: s.kode_sku,
-      nama: s.sku_deskripsi,
-      namaBarang: s.sku_deskripsi,
-      skuDeskripsi: s.sku_deskripsi,
-      varian: s.sku_varian || '',
-      skuVarian: s.sku_varian || '',
-      status: s.status,
-      grossWeightGr: Number(s.gross_weight_gr) || 0,
-      netWeightGr: Number(s.net_weight_gr) || 0,
-      beratGr: Number(s.gross_weight_gr) || 0,
-      panjangCm: Number(s.length_cm) || 0,
-      lebarCm: Number(s.width_cm) || 0,
-      tinggiCm: Number(s.height_cm) || 0,
-      lengthCm: Number(s.length_cm) || 0,
-      widthCm: Number(s.width_cm) || 0,
-      heightCm: Number(s.height_cm) || 0,
-      cbmM3: Number(s.cbm_m3) || 0,
-      skuRules: s.sku_rules || 'FEFO',
-      isFefo: s.sku_rules === 'FEFO',
-      deskripsiRules: s.deskripsi_rules || '',
-      updatedBy: s.updated_by || '',
-      updatedAtMs: Number(s.updated_at_ms) || undefined
-    }));
-
-    res.json({ success: true, count: formatted.length, data: formatted });
+    res.json(await loadSkuPayload());
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -146,6 +156,7 @@ export async function saveSku(req, res) {
       ]
     );
 
+    invalidateCache('sku:');
     res.json({ success: true, message: 'SKU berhasil disimpan', id });
   } catch (err) {
     console.error('Error saveSku:', err);
@@ -222,6 +233,7 @@ export async function batchSaveSku(req, res) {
       }
     });
 
+    invalidateCache('sku:');
     res.json({ success: true, message: `Berhasil mengimpor ${items.length} SKU` });
   } catch (err) {
     console.error('Error batchSaveSku:', err);
@@ -233,6 +245,7 @@ export async function deleteSku(req, res) {
   try {
     const { id } = req.params;
     await execute('DELETE FROM master_sku WHERE id = ? OR kode_sku = ?', [id, id]);
+    invalidateCache('sku:');
     res.json({ success: true, message: 'SKU berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

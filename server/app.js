@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { checkHealth as defaultCheckDbHealth } from './config/database.js';
 import { getEnv } from './config/env.js';
+import { compressionMiddleware } from './middleware/compressionMiddleware.js';
 import { requestLoggerMiddleware } from './middleware/requestLogger.js';
 import { attachAuthContext, securityHeadersMiddleware } from './middleware/securityMiddleware.js';
 import apiRouter from './routes/api.js';
@@ -74,6 +75,7 @@ export function createApp({
 
   app.use(securityHeadersMiddleware);
   app.use(requestLoggerMiddleware);
+  app.use(compressionMiddleware);
   app.use(cors(createCorsOptions(envConfig)));
 
   app.use(express.json({ limit: '60mb' }));
@@ -87,7 +89,15 @@ export function createApp({
   app.use('/api', apiRouter);
   app.use('/oxygen_bekasi', compatRouter);
 
-  // Revalidate ETag on every load so mobile warehouse clients receive updates immediately
+  // Cache aset Vite ber-hash (/assets) selama 30 hari, sementara HTML/root tetap revalidate ETag
+  app.use(
+    '/assets',
+    express.static(path.join(rootDir, 'dist', 'assets'), {
+      etag: true,
+      maxAge: '30d',
+      immutable: true,
+    })
+  );
   const staticOpts = {
     etag: true,
     maxAge: 0,

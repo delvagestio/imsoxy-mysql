@@ -19,7 +19,7 @@ test('validateEnv menerima konfigurasi development minimal yang valid', () => {
   assert.equal(result.data.NODE_ENV, 'development');
   assert.equal(result.data.PORT, 5000);
   assert.equal(result.data.DB_PORT, 3306);
-  assert.equal(result.data.DB_CONNECTION_LIMIT, 20);
+  assert.equal(result.data.DB_CONNECTION_LIMIT, 50);
   assert.equal(result.data.LOG_LEVEL, 'info');
   assert.equal(result.data.COOKIE_SECURE, false);
   assert.equal(result.data.STRICT_RBAC, false);

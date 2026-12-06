@@ -20,7 +20,20 @@ export function createRequestLoggerMiddleware(baseLogger = logger) {
 
     req.id = requestId;
     req.requestId = requestId;
-    req.log = baseLogger.child({ requestId });
+    let lazyLog = null;
+    Object.defineProperty(req, 'log', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        if (!lazyLog) {
+          lazyLog = baseLogger.child({ requestId });
+        }
+        return lazyLog;
+      },
+      set(val) {
+        lazyLog = val;
+      },
+    });
     res.setHeader('X-Request-Id', requestId);
 
     const startNs = process.hrtime.bigint();
@@ -44,11 +57,11 @@ export function createRequestLoggerMiddleware(baseLogger = logger) {
       };
 
       if (statusCode >= 500) {
-        req.log.error(payload, 'HTTP request failed');
+        baseLogger.error(payload, 'HTTP request failed');
       } else if (statusCode >= 400 || aborted) {
-        req.log.warn(payload, aborted ? 'HTTP request aborted' : 'HTTP client error');
+        baseLogger.warn(payload, aborted ? 'HTTP request aborted' : 'HTTP client error');
       } else {
-        req.log.info(payload, 'HTTP request completed');
+        baseLogger.info(payload, 'HTTP request completed');
       }
     };
 

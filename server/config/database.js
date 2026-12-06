@@ -12,7 +12,7 @@ const pool = mysql.createPool({
   database: env.DB_NAME,
   waitForConnections: true,
   connectionLimit: env.DB_CONNECTION_LIMIT,
-  maxIdle: 10,
+  maxIdle: Math.min(env.DB_CONNECTION_LIMIT, 25),
   idleTimeout: 60000,
   queueLimit: 0,
   connectTimeout: 10000,
@@ -36,28 +36,48 @@ export async function testConnection() {
   }
 }
 
+let healthCheckInFlight = null;
+let cachedHealthResult = null;
+let cachedHealthExpiresAt = 0;
+
 export async function checkHealth(timeoutMs = 2500) {
-  let timer;
-  try {
-    const timeoutPromise = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Koneksi database timeout')), timeoutMs);
-    });
-    const checkPromise = (async () => {
-      const conn = await pool.getConnection();
-      try {
-        await conn.query('SELECT 1');
-        return true;
-      } finally {
-        conn.release();
-      }
-    })().catch(() => false);
-    const ok = await Promise.race([checkPromise, timeoutPromise]);
-    return { ok: Boolean(ok) };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  } finally {
-    clearTimeout(timer);
+  const now = Date.now();
+  if (cachedHealthResult && cachedHealthExpiresAt > now) {
+    return cachedHealthResult;
   }
+  if (healthCheckInFlight) {
+    return healthCheckInFlight;
+  }
+
+  healthCheckInFlight = (async () => {
+    let timer;
+    try {
+      const timeoutPromise = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Koneksi database timeout')), timeoutMs);
+      });
+      const checkPromise = (async () => {
+        const conn = await pool.getConnection();
+        try {
+          await conn.query('SELECT 1');
+          return true;
+        } finally {
+          conn.release();
+        }
+      })().catch(() => false);
+      const ok = await Promise.race([checkPromise, timeoutPromise]);
+      const result = { ok: Boolean(ok) };
+      cachedHealthResult = result;
+      cachedHealthExpiresAt = Date.now() + 1000;
+      return result;
+    } catch (err) {
+      return { ok: false, error: err.message };
+    } finally {
+      clearTimeout(timer);
+      healthCheckInFlight = null;
+    }
+  })();
+
+  return healthCheckInFlight;
 }
 
 export async function query(sql, params = []) {
