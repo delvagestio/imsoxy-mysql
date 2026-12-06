@@ -1101,6 +1101,9 @@ async function submitLogin(e) {
           // Sesi dikelola via cookie httpOnly (oxy_access_token & oxy_refresh_token), tidak menyimpan token di localStorage/sessionStorage
           if (typeof window !== 'undefined') {
             window.currentAuthToken = '';
+            if (typeof window.resetAuthRefreshCooldown === 'function') {
+              window.resetAuthRefreshCooldown();
+            }
           }
           const users = getUsersList();
           const existingMatch = users.find(x => String(x.username || '').toLowerCase() === String(data.data.username).toLowerCase());
@@ -1173,6 +1176,33 @@ function applyDefaultUnloadingFilterPresetByRole() {
   }
 }
 
+async function verifyActiveServerSession() {
+  if (typeof fetchNoCache !== 'function') return;
+  if (typeof window === 'undefined' || !window.location || !/^https?:$/i.test(window.location.protocol)) {
+    return;
+  }
+  try {
+    const res = await fetchNoCache('/api/auth/session', { credentials: 'include' });
+    if (res && res.status === 401) {
+      currentUser = null;
+      if (typeof window !== 'undefined') {
+        window.currentAuthToken = '';
+      }
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      document.documentElement.removeAttribute('data-oxy-authed');
+      getEl('appSection').classList.add('hidden');
+      getEl('loginSection').classList.remove('hidden');
+      const notificationBell = getEl('headerNotificationDropdownWrapper');
+      if (notificationBell) notificationBell.classList.add('hidden');
+      if (typeof showAuthAlert === 'function') {
+        showAuthAlert('Sesi keamanan telah diperbarui. Silakan login kembali.', false);
+      }
+    }
+  } catch {
+    // Pertahankan tampilan saat jaringan sementara bermasalah
+  }
+}
+
 function enterApplication(showWelcomeFirst = true) {
   // Tampilkan area aplikasi SEBELUM kerja berat apa pun. Kalau ada error di
   // bawah (mis. CDN gagal load atau data lokal rusak), user tetap melihat
@@ -1207,6 +1237,9 @@ function enterApplication(showWelcomeFirst = true) {
     if (window.GateInSpeakerAlerts) window.GateInSpeakerAlerts.start();
     if (typeof loadCreatePoFromDB12 === 'function') loadCreatePoFromDB12(false).catch(() => null);
     updateUIState(true);
+    if (!showWelcomeFirst) {
+      verifyActiveServerSession().catch(() => null);
+    }
   } catch (e) {
     console.error('Gagal menyiapkan tampilan aplikasi:', e);
     if (typeof showCustomToast === 'function') {

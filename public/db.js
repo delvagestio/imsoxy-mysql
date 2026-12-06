@@ -239,11 +239,16 @@ const CLOUD_IDLE_FULL_PULL_MS = 90000;
 // Full pull periodik sebagai jaring pengaman (menangkap perubahan yang lolos dari meta)
 const CLOUD_FULL_PULL_INTERVAL_MS = 10 * 60 * 1000;
 
+const REFRESH_FAILURE_COOLDOWN_MS = 30000;
 let activeRefreshPromise = null;
+let lastRefreshFailureAt = 0;
 
 async function refreshAccessTokenOnce() {
   if (activeRefreshPromise) {
     return activeRefreshPromise;
+  }
+  if (lastRefreshFailureAt && (Date.now() - lastRefreshFailureAt) < REFRESH_FAILURE_COOLDOWN_MS) {
+    return false;
   }
   activeRefreshPromise = (async () => {
     try {
@@ -256,11 +261,17 @@ async function refreshAccessTokenOnce() {
           cache: 'no-store',
           signal: controller.signal
         });
-        return Boolean(res && res.ok);
+        if (res && res.ok) {
+          lastRefreshFailureAt = 0;
+          return true;
+        }
+        lastRefreshFailureAt = Date.now();
+        return false;
       } finally {
         clearTimeout(timer);
       }
     } catch {
+      lastRefreshFailureAt = Date.now();
       return false;
     } finally {
       activeRefreshPromise = null;
@@ -1338,6 +1349,8 @@ async function checkMetaAndSyncSilent(forceRefreshChart = false) {
           }
         }
         localCloudMeta.usersUpdatedAt = remoteMeta.usersUpdatedAt;
+      } else if (uRes && (uRes.status === 401 || uRes.status === 403)) {
+        localCloudMeta.usersUpdatedAt = remoteMeta.usersUpdatedAt;
       }
     }
 
@@ -1539,7 +1552,7 @@ async function pullFromCloudSilent(forceRefreshChart = false, forceFullPull = fa
     if (Array.isArray(rolesData) && rolesData.length > 0) {
       safeSetItem(ROLES_STORAGE_KEY, JSON.stringify(normalizeRolesArray(rolesData)));
       if (currentUser && typeof applyRolePermissionsUI === 'function') applyRolePermissionsUI(false);
-    } else {
+    } else if (rolesRes && rolesRes.ok) {
       await pushRolesToCloud(getRolesList());
     }
 
@@ -1573,7 +1586,7 @@ async function pullFromCloudSilent(forceRefreshChart = false, forceFullPull = fa
       if (typeof populateMyProfileForm === 'function') {
         populateMyProfileForm();
       }
-    } else {
+    } else if (usersRes && usersRes.ok) {
       const safeUsers = protectFn ? protectFn([], localUsers) : localUsers;
       safeSetItem(USERS_STORAGE_KEY, JSON.stringify(safeUsers));
       await pushUsersToCloud(safeUsers);
@@ -2885,11 +2898,12 @@ async function pushRolesToCloud(rolesArray) {
   const db2Url = getCloudDbUrl('db2');
   if (!db2Url) return;
   try {
-    await fetchNoCache(`${db2Url}/oxygen_bekasi/roles.json`, {
+    const res = await fetchNoCache(`${db2Url}/oxygen_bekasi/roles.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(normalizeRolesArray(rolesArray))
     });
+    if (!res || !res.ok) return;
     await updateCloudMeta({ rolesUpdatedAt: Date.now() });
     updateCloudBadge(true);
   } catch (e) {
@@ -2901,11 +2915,12 @@ async function pushUsersToCloud(usersArray) {
   const db2Url = getCloudDbUrl('db2');
   if (!db2Url) return;
   try {
-    await fetchNoCache(`${db2Url}/oxygen_bekasi/users.json`, {
+    const res = await fetchNoCache(`${db2Url}/oxygen_bekasi/users.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(usersArray)
     });
+    if (!res || !res.ok) return;
     await updateCloudMeta({ usersUpdatedAt: Date.now() });
     updateCloudBadge(true);
   } catch (e) {
@@ -5241,6 +5256,9 @@ if (typeof window !== 'undefined') {
   window.enqueueFailedUpload = enqueueFailedUpload;
   window.flushUploadRetryQueue = flushUploadRetryQueue;
   window.updateGateOnlineRetryBanner = updateGateOnlineRetryBanner;
+  window.resetAuthRefreshCooldown = () => {
+    lastRefreshFailureAt = 0;
+  };
 
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('online', () => {

@@ -25,6 +25,16 @@ import { logger } from '../utils/logger.js';
 const router = Router();
 router.use(createCompatRbacMiddleware());
 
+function requireAuthForMetaWrite(req, res, next) {
+  if (process.env.STRICT_RBAC === 'true' && !req.authUser) {
+    return res.status(401).json({
+      success: false,
+      message: 'Autentikasi diperlukan untuk memperbarui sinkronisasi'
+    });
+  }
+  return next();
+}
+
 function withIdBody(req, fallbackIdKey = null) {
   const body = { ...(req.body || {}) };
   body.id = req.params.id || body.id || (fallbackIdKey ? body[fallbackIdKey] : undefined);
@@ -57,7 +67,7 @@ router.get('/meta.json', (req, res) => {
   return res.json(sseHub.getMeta());
 });
 
-router.patch('/meta.json', async (req, res) => {
+router.patch('/meta.json', requireAuthForMetaWrite, async (req, res) => {
   try {
     const updated = await sseHub.updateMeta(req.body || {});
     res.json(updated);
@@ -70,7 +80,7 @@ router.get('/meta_db8.json', (req, res) => {
   res.json({ masterSkuUpdatedAt: sseHub.getMeta().masterSkuUpdatedAt || Date.now() });
 });
 
-router.patch('/meta_db8.json', async (req, res) => {
+router.patch('/meta_db8.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.masterSkuUpdatedAt || Date.now();
   await sseHub.updateMeta({ masterSkuUpdatedAt: ts });
   res.json({ masterSkuUpdatedAt: ts });
@@ -80,7 +90,7 @@ router.get('/meta_db9.json', (req, res) => {
   res.json({ scheduleUpdatedAt: sseHub.getMeta().scheduleUpdatedAt || Date.now() });
 });
 
-router.patch('/meta_db9.json', async (req, res) => {
+router.patch('/meta_db9.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.scheduleUpdatedAt || Date.now();
   await sseHub.updateMeta({ scheduleUpdatedAt: ts });
   res.json({ scheduleUpdatedAt: ts });
@@ -90,13 +100,13 @@ router.get('/meta_db11.json', (req, res) => {
   res.json({ fuSellerUpdatedAt: sseHub.getMeta().fuSellerUpdatedAt || Date.now() });
 });
 
-router.patch('/meta_db11.json', async (req, res) => {
+router.patch('/meta_db11.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.fuSellerUpdatedAt || Date.now();
   await sseHub.updateMeta({ fuSellerUpdatedAt: ts });
   res.json({ ...(req.body || {}), fuSellerUpdatedAt: ts });
 });
 
-router.put('/meta_db11.json', async (req, res) => {
+router.put('/meta_db11.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.fuSellerUpdatedAt || Date.now();
   await sseHub.updateMeta({ fuSellerUpdatedAt: ts });
   res.json({ ...(req.body || {}), fuSellerUpdatedAt: ts });
@@ -106,13 +116,13 @@ router.get('/meta_db12.json', (req, res) => {
   res.json({ createPoUpdatedAt: sseHub.getMeta().createPoUpdatedAt || Date.now() });
 });
 
-router.patch('/meta_db12.json', async (req, res) => {
+router.patch('/meta_db12.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.createPoUpdatedAt || Date.now();
   await sseHub.updateMeta({ createPoUpdatedAt: ts });
   res.json({ ...(req.body || {}), createPoUpdatedAt: ts });
 });
 
-router.put('/meta_db12.json', async (req, res) => {
+router.put('/meta_db12.json', requireAuthForMetaWrite, async (req, res) => {
   const ts = req.body?.createPoUpdatedAt || Date.now();
   await sseHub.updateMeta({ createPoUpdatedAt: ts });
   res.json({ ...(req.body || {}), createPoUpdatedAt: ts });
@@ -237,7 +247,7 @@ router.put('/pdf_sj_do/:id.json', (req, res) => sendCompatWrite(mediaCtrl.savePd
 router.delete('/pdf_sj_do/:id.json', (req, res) => sendCompatWrite(mediaCtrl.deletePdfDocument, req, res));
 
 router.get('/meta_db6.json', (req, res) => res.json({ detailsUpdatedAt: Date.now() }));
-router.patch('/meta_db6.json', (req, res) => res.json({ detailsUpdatedAt: Date.now() }));
+router.patch('/meta_db6.json', requireAuthForMetaWrite, (req, res) => res.json({ detailsUpdatedAt: Date.now() }));
 
 for (const baRoute of ['/ba_documents', '/ba_inbound']) {
   router.get(`${baRoute}.json`, (req, res) => sendCompatList(baCtrl.getAllBa, req, res));

@@ -204,6 +204,34 @@ test('revokeUserTokens menolak pencabutan sesi milik pengguna lain oleh non-admi
   assert.equal(body.success, false);
 });
 
+test('PATCH /oxygen_bekasi/meta.json menolak permintaan tanpa sesi saat STRICT_RBAC=true', async () => {
+  const prevStrict = process.env.STRICT_RBAC;
+  process.env.STRICT_RBAC = 'true';
+  try {
+    const app = createApp({
+      checkDbHealth: async () => ({ ok: true }),
+      envConfig: {
+        NODE_ENV: 'test',
+        DB_NAME: 'database_imsoxycom',
+        TRUST_PROXY: 1,
+      },
+    });
+    await withTestApp(app, async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/oxygen_bekasi/meta.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usersUpdatedAt: Date.now() }),
+      });
+      assert.equal(res.status, 401);
+      const payload = await res.json();
+      assert.equal(payload.success, false);
+    });
+  } finally {
+    if (prevStrict === undefined) delete process.env.STRICT_RBAC;
+    else process.env.STRICT_RBAC = prevStrict;
+  }
+});
+
 test('verifyPasswordArgon2id mendukung password asli, scrypt$, dan argon2id tanpa auto-upgrade', async () => {
   assert.deepEqual(await verifyPasswordArgon2id('Secret123', 'Secret123'), {
     valid: true,
