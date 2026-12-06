@@ -1,4 +1,4 @@
-# Oxygen Commerce IMS — Inbound Management System (MySQL Edition)
+# Oxygen Commerce IMS — Inbound Management System (MySQL Edition) v1.5.7
 
 [![CI](https://github.com/delvagestio/imsoxy-mysql/actions/workflows/ci.yml/badge.svg)](https://github.com/delvagestio/imsoxy-mysql/actions/workflows/ci.yml)
 ![Environment](https://img.shields.io/badge/environment-Production-16a34a?style=flat-square)
