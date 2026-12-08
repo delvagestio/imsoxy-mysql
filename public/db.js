@@ -390,9 +390,15 @@ async function updateCloudMeta(patchObj) {
   }
 }
 
+function isValidPhotoMediaValue(val) {
+  if (!val) return false;
+  const s = String(val).trim();
+  return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
+}
+
 function extractGateTextPayload(r) {
-  const hasIn = Boolean(r.hasFotoMasuk || (r.fotoMasuk && String(r.fotoMasuk).startsWith('data:image')));
-  const hasOut = Boolean(r.hasFotoKeluar || (r.fotoKeluar && String(r.fotoKeluar).startsWith('data:image')));
+  const hasIn = Boolean(r.hasFotoMasuk || isValidPhotoMediaValue(r.fotoMasuk));
+  const hasOut = Boolean(r.hasFotoKeluar || isValidPhotoMediaValue(r.fotoKeluar));
   return {
     id: String(r.id),
     createdAtMs: Number(r.createdAtMs) || Date.now(),
@@ -596,10 +602,10 @@ function mergeFuSellerCase(remoteFuCase, localFuCase, fallbackRecord = null) {
 }
 
 function extractUnloadingTextPayload(r) {
-  const hasF1 = Boolean(r.hasFotoStart || (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')));
-  const hasF2 = Boolean(r.hasFotoFinish || (r.fotoFinishUnloading && String(r.fotoFinishUnloading).startsWith('data:image')));
-  const hasF3 = Boolean(r.hasFotoBarang || (r.fotoBarangUnloading && String(r.fotoBarangUnloading).startsWith('data:image')));
-  const hasF4 = Boolean(r.hasFotoDokumen || (r.fotoDokumenUnloading && String(r.fotoDokumenUnloading).startsWith('data:image')));
+  const hasF1 = Boolean(r.hasFotoStart || isValidPhotoMediaValue(r.fotoStartUnloading));
+  const hasF2 = Boolean(r.hasFotoFinish || isValidPhotoMediaValue(r.fotoFinishUnloading));
+  const hasF3 = Boolean(r.hasFotoBarang || isValidPhotoMediaValue(r.fotoBarangUnloading));
+  const hasF4 = Boolean(r.hasFotoDokumen || isValidPhotoMediaValue(r.fotoDokumenUnloading));
   const hasPdf = Boolean(r.hasPdfSjDo || (r.pdfSjDoData && String(r.pdfSjDoData).startsWith('data:')) || r.waktuUploadPdfSj);
   const payload = {
     id: String(r.id),
@@ -826,12 +832,12 @@ function mergeGateAndUnloadingRecord(gateObj, unlObj, existingLocal = null, fall
   const localHasSj = Boolean(
     base.waktuUploadSj ||
     base.hasFotoDokumen ||
-    (base.fotoDokumenUnloading && String(base.fotoDokumenUnloading).startsWith('data:image'))
+    isValidPhotoMediaValue(base.fotoDokumenUnloading)
   );
   const remoteHasSj = Boolean(
     u.waktuUploadSj ||
     u.hasFotoDokumen ||
-    (u.fotoDokumenUnloading && String(u.fotoDokumenUnloading).startsWith('data:image'))
+    isValidPhotoMediaValue(u.fotoDokumenUnloading)
   );
 
   const localHasPdf = Boolean(
@@ -859,23 +865,23 @@ function mergeGateAndUnloadingRecord(gateObj, unlObj, existingLocal = null, fall
     : (base.pdfSjDoData || '');
 
   // Foto Masuk & Keluar
-  const resolvedFotoMasuk = (g.fotoMasuk && String(g.fotoMasuk).startsWith('data:image')) ? g.fotoMasuk : (base.fotoMasuk || '');
-  const resolvedFotoKeluar = (g.fotoKeluar && String(g.fotoKeluar).startsWith('data:image')) ? g.fotoKeluar : (base.fotoKeluar || '');
+  const resolvedFotoMasuk = isValidPhotoMediaValue(g.fotoMasuk) ? g.fotoMasuk : (base.fotoMasuk || '');
+  const resolvedFotoKeluar = isValidPhotoMediaValue(g.fotoKeluar) ? g.fotoKeluar : (base.fotoKeluar || '');
 
-  // Foto-foto Unloading 1 - 4 (Pertahankan foto lokal jika remote tidak mengirim data:image)
-  const resolvedFotoStart = (u.fotoStartUnloading && String(u.fotoStartUnloading).startsWith('data:image'))
+  // Foto-foto Unloading 1 - 4 (Pertahankan foto lokal jika remote tidak mengirim data:image / media URL)
+  const resolvedFotoStart = isValidPhotoMediaValue(u.fotoStartUnloading)
     ? u.fotoStartUnloading
     : (base.fotoStartUnloading || g.fotoStartUnloading || '');
 
-  const resolvedFotoFinish = (u.fotoFinishUnloading && String(u.fotoFinishUnloading).startsWith('data:image'))
+  const resolvedFotoFinish = isValidPhotoMediaValue(u.fotoFinishUnloading)
     ? u.fotoFinishUnloading
     : (base.fotoFinishUnloading || g.fotoFinishUnloading || '');
 
-  const resolvedFotoBarang = (u.fotoBarangUnloading && String(u.fotoBarangUnloading).startsWith('data:image'))
+  const resolvedFotoBarang = isValidPhotoMediaValue(u.fotoBarangUnloading)
     ? u.fotoBarangUnloading
     : (base.fotoBarangUnloading || g.fotoBarangUnloading || '');
 
-  const resolvedFotoDokumen = (u.fotoDokumenUnloading && String(u.fotoDokumenUnloading).startsWith('data:image'))
+  const resolvedFotoDokumen = isValidPhotoMediaValue(u.fotoDokumenUnloading)
     ? u.fotoDokumenUnloading
     : (base.fotoDokumenUnloading || g.fotoDokumenUnloading || '');
 
@@ -1774,12 +1780,6 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   const urls = getMultiDbUrls();
   let updated = false;
 
-  function isValidPhotoMediaValue(val) {
-    if (!val) return false;
-    const s = String(val);
-    return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
-  }
-
   const needGatePhoto = options.gate !== false && (
     (r.hasFotoMasuk && !r.fotoMasuk) ||
     (r.hasFotoKeluar && !r.fotoKeluar) ||
@@ -1789,7 +1789,7 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   if (needGatePhoto) {
     try {
       let pGate = null;
-      const gateUrl = USE_MYSQL_BACKEND
+      const gateUrl = isMysqlMode
         ? `${urls.db4}/api/photos/gate/${encodeURIComponent(r.id)}?mode=url`
         : `${urls.db4}/oxygen_bekasi/photos_gate/${encodeURIComponent(r.id)}.json`;
       const res4 = await fetchNoCache(gateUrl);
@@ -1829,7 +1829,7 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   if (needUnlPhoto) {
     try {
       let pUnl = null;
-      const unlUrl = USE_MYSQL_BACKEND
+      const unlUrl = isMysqlMode
         ? `${urls.db5}/api/photos/unloading/${encodeURIComponent(r.id)}?mode=url`
         : `${urls.db5}/oxygen_bekasi/photos_unloading/${encodeURIComponent(r.id)}.json`;
       const res5 = await fetchNoCache(unlUrl);
@@ -2940,21 +2940,51 @@ async function pushSingleRecordToCloud(record, options = { includePhotos: true }
   const unlPhotos = extractUnloadingPhotoPayload(record);
   const encodedId = encodeURIComponent(String(record.id).trim());
 
+  const hasUserContext = typeof currentUser !== 'undefined' && Boolean(currentUser);
+  const canWriteGateText = !hasUserContext || (
+    (typeof canCurrentUserActionGateInOut === 'function' ? canCurrentUserActionGateInOut() : true) ||
+    (typeof canCurrentUserEditActiveVehicle === 'function' ? canCurrentUserEditActiveVehicle() : false)
+  );
+  const canWriteGatePhotos = !hasUserContext || canWriteGateText || (
+    typeof canCurrentUserEditActiveVehiclePhoto === 'function' ? canCurrentUserEditActiveVehiclePhoto() : false
+  );
+  const canWriteUnlText = !hasUserContext || (
+    (typeof canCurrentUserProcessQcUnloading === 'function' ? canCurrentUserProcessQcUnloading() : true) ||
+    (typeof canCurrentUserInputQcBrandPalet === 'function' ? canCurrentUserInputQcBrandPalet() : false) ||
+    (typeof canCurrentUserInputAdminPcsKoli === 'function' ? canCurrentUserInputAdminPcsKoli() : false) ||
+    (typeof canCurrentUserInputAdminSjDo === 'function' ? canCurrentUserInputAdminSjDo() : false) ||
+    (typeof canCurrentUserUploadPdfSjDo === 'function' ? canCurrentUserUploadPdfSjDo() : false) ||
+    (typeof canCurrentUserInputSlaReason === 'function' ? canCurrentUserInputSlaReason() : false)
+  );
+  const canWriteUnlPhotos = !hasUserContext || (
+    (typeof canCurrentUserProcessQcUnloading === 'function' ? canCurrentUserProcessQcUnloading() : true) ||
+    (typeof canCurrentUserInputAdminSjDo === 'function' ? canCurrentUserInputAdminSjDo() : false)
+  );
+
   try {
-    // 1. Prioritaskan update teks & status utama ke DB 1 & DB 3 (cepat & krusial untuk sinkronisasi operasional)
-    const textTasks = [
-      fetchNoCache(`${urls.db1}/oxygen_bekasi/queues_gate/${encodedId}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(gateText)
-      }),
-      fetchNoCache(`${urls.db3}/oxygen_bekasi/queues_unloading/${encodedId}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(unlText)
-      })
-    ];
-    await Promise.all(textTasks);
+    // 1. Prioritaskan update teks & status utama ke DB 1 & DB 3 sesuai izin peran pengguna
+    const textTasks = [];
+    if (canWriteGateText) {
+      textTasks.push(
+        fetchNoCache(`${urls.db1}/oxygen_bekasi/queues_gate/${encodedId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(gateText)
+        })
+      );
+    }
+    if (canWriteUnlText) {
+      textTasks.push(
+        fetchNoCache(`${urls.db3}/oxygen_bekasi/queues_unloading/${encodedId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(unlText)
+        })
+      );
+    }
+    if (textTasks.length > 0) {
+      await Promise.all(textTasks);
+    }
 
     // Helper upload foto langsung ke Object Storage via Presigned PUT + Commit
     async function uploadSlotViaPresign(baseUrl, refType, refId, slot, dataUrl) {
@@ -3015,8 +3045,8 @@ async function pushSingleRecordToCloud(record, options = { includePhotos: true }
 
     // 2. Kirim foto ke Object Storage (presigned PUT + commit), fallback ke endpoint compat
     const photoTasks = [];
-    if (options.includePhotos !== false && Object.keys(gatePhotos).length > 0) {
-      if (USE_MYSQL_BACKEND) {
+    if (options.includePhotos !== false && canWriteGatePhotos && Object.keys(gatePhotos).length > 0) {
+      if (isMysqlMode) {
         photoTasks.push((async () => {
           const fallbackPayload = {};
           for (const [slot, val] of Object.entries(gatePhotos)) {
@@ -3051,8 +3081,8 @@ async function pushSingleRecordToCloud(record, options = { includePhotos: true }
       }
     }
 
-    if (options.includePhotos !== false && Object.keys(unlPhotos).length > 0) {
-      if (USE_MYSQL_BACKEND) {
+    if (options.includePhotos !== false && canWriteUnlPhotos && Object.keys(unlPhotos).length > 0) {
+      if (isMysqlMode) {
         const unlSlotMap = {
           fotoStartUnloading: 'fotoStartUnloading',
           fotoFinishUnloading: 'fotoFinishUnloading',
@@ -5253,6 +5283,7 @@ if (typeof window !== 'undefined') {
   window.handleForceSyncMenuClick = handleForceSyncMenuClick;
   window.detectMysqlBackend = detectMysqlBackend;
   window.isMysqlMode = () => isMysqlMode;
+  window.isValidPhotoMediaValue = isValidPhotoMediaValue;
   window.enqueueFailedUpload = enqueueFailedUpload;
   window.flushUploadRetryQueue = flushUploadRetryQueue;
   window.updateGateOnlineRetryBanner = updateGateOnlineRetryBanner;

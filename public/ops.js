@@ -23,11 +23,20 @@ function opsSafeEscapeJsAttr(value) {
 // ============================================================================
 // 1. HELPER STATUS BONGKAR & PENCARIAN MULTI-KEY
 // ============================================================================
+function isRenderablePhoto(val) {
+  if (typeof isValidPhotoMediaValue === 'function') {
+    return isValidPhotoMediaValue(val);
+  }
+  if (!val) return false;
+  const s = String(val).trim();
+  return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
+}
+
 function isRecordFinishUnloadingComplete(r) {
   if (!r) return false;
-  const hasF1 = Boolean(r.hasFotoStart || (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')));
-  const hasF2 = Boolean(r.hasFotoFinish || (r.fotoFinishUnloading && String(r.fotoFinishUnloading).startsWith('data:image')));
-  const hasF3 = Boolean(r.hasFotoBarang || (r.fotoBarangUnloading && String(r.fotoBarangUnloading).startsWith('data:image')));
+  const hasF1 = Boolean(r.hasFotoStart || isRenderablePhoto(r.fotoStartUnloading));
+  const hasF2 = Boolean(r.hasFotoFinish || isRenderablePhoto(r.fotoFinishUnloading));
+  const hasF3 = Boolean(r.hasFotoBarang || isRenderablePhoto(r.fotoBarangUnloading));
   return Boolean((hasF1 && hasF2 && hasF3) || r.waktuFinishUnloading);
 }
 
@@ -55,7 +64,7 @@ function hasRecordFotoSjDo(r) {
   if (!r) return false;
   return Boolean(
     r.hasFotoDokumen ||
-    (r.fotoDokumenUnloading && String(r.fotoDokumenUnloading).startsWith('data:image')) ||
+    isRenderablePhoto(r.fotoDokumenUnloading) ||
     r.waktuUploadSj
   );
 }
@@ -77,7 +86,7 @@ if (typeof window !== 'undefined') {
 function getEffectiveUnloadingStatus(r) {
   if (!r) return 'Menunggu Bongkar';
   if (isArmadaRejected(r)) return 'Armada Ditolak';
-  const hasF1 = Boolean(r.hasFotoStart || (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')) || r.waktuStartUnloading);
+  const hasF1 = Boolean(r.hasFotoStart || isRenderablePhoto(r.fotoStartUnloading) || r.waktuStartUnloading);
   const isFinishQc = isRecordFinishUnloadingComplete(r);
   const hasF4 = hasRecordFotoSjDo(r);
   const hasPdf = hasRecordPdfSjDo(r);
@@ -812,7 +821,7 @@ async function openGateInOnlyPhotoModal(recordId) {
   const vBadge = typeof getVehicleTypeBadgeInfo === 'function'
     ? getVehicleTypeBadgeInfo(r.tipeKendaraan)
     : { icon: 'fa-truck', colorClass: 'bg-indigo-50 text-[#1d236e] border-indigo-200', label: r.tipeKendaraan || '-' };
-  const hasPhoto = Boolean(r.fotoMasuk && String(r.fotoMasuk).startsWith('data:image'));
+  const hasPhoto = Boolean(isRenderablePhoto(r.fotoMasuk));
 
   modal.innerHTML = `
     <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.18s_ease-out]" onclick="event.stopPropagation()">
@@ -2178,7 +2187,7 @@ function renderUnloadingSlotPreview(slotNum, base64Data, timestampStr) {
   const timeEl = getEl(`timeTextUnl${slotNum}`);
 
   if (!box || !img) return;
-  if (base64Data && String(base64Data).startsWith('data:image')) {
+  if (isRenderablePhoto(base64Data)) {
     img.src = base64Data;
     img.style.cursor = 'zoom-in';
     img.onclick = () => openUnloadingPhotoPreviewModal(slotNum);
@@ -2237,10 +2246,10 @@ function openUnloadingPhotoPreviewModal(slotNum) {
     if (slotNum === 1) { photoData = r.fotoStartUnloading; timeStr = r.waktuStartUnloading || ''; }
     else if (slotNum === 2) { photoData = r.fotoFinishUnloading; timeStr = r.waktuFinishUnloading || ''; }
     else if (slotNum === 3) { photoData = r.fotoBarangUnloading; timeStr = ''; }
-    else if (slotNum === 4) { photoData = r.fotoSjDo; timeStr = r.waktuUploadSj || ''; }
+    else if (slotNum === 4) { photoData = r.fotoDokumenUnloading || r.fotoSjDo; timeStr = r.waktuUploadSj || ''; }
   }
 
-  if (!photoData || !String(photoData).startsWith('data:image')) {
+  if (!isRenderablePhoto(photoData)) {
     if (typeof showCustomAlert === 'function') {
       showCustomAlert(`Belum ada foto yang diunggah pada Slot ${slotNum}.`);
     } else {
@@ -3363,7 +3372,7 @@ async function handleSaveUnloading(e) {
 function isFuSellerAvailableForRecord(r) {
   if (!r) return false;
   return Boolean(isRecordFinishUnloadingComplete(r) || r.waktuStartUnloading || r.hasFotoStart ||
-    (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')) || r.waktuFuSeller);
+    isRenderablePhoto(r.fotoStartUnloading) || r.waktuFuSeller);
 }
 
 const DEFAULT_FU_SELLER_KATEGORI = [

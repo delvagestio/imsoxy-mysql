@@ -15,18 +15,19 @@ export const ROUTE_PERMISSION_RULES = [
   { methods: ['POST'], pattern: /^\/auth\/revoke(?:\/|$)/, permissions: ['can_manage_users'] },
   { methods: ['POST'], pattern: /^\/gate(?:\/|$)/, permissions: ['can_input_inbound', 'can_edit_active_vehicle'] },
   { methods: ['DELETE'], pattern: /^\/gate(?:\/|$)/, permissions: ['can_delete_active_vehicle', 'can_delete_inbound_data'] },
-  { methods: ['POST'], pattern: /^\/unloading(?:\/|$)/, permissions: ['can_process_unloading', 'can_input_qc_brand_palet', 'can_input_admin_pcs_koli', 'can_input_sj_do', 'can_input_sla_reason'] },
+  { methods: ['POST'], pattern: /^\/unloading(?:\/|$)/, permissions: ['can_process_unloading', 'can_input_qc_photos', 'can_input_qc_brand_palet', 'can_input_admin_pcs_koli', 'can_input_sj_do', 'can_upload_pdf_sj_do', 'can_input_sla_reason'] },
   { methods: ['DELETE'], pattern: /^\/unloading(?:\/|$)/, permissions: ['can_delete_inbound_data'] },
+  { methods: ['GET'], pattern: /^\/photos\/(?:gate|unloading)(?:\/|$)/, permissions: ['*'] },
   { methods: ['POST'], pattern: /^\/photos\/gate(?:\/|$)/, permissions: ['can_input_inbound', 'can_edit_active_vehicle_photo'] },
   { methods: ['DELETE'], pattern: /^\/photos\/gate(?:\/|$)/, permissions: ['can_delete_active_vehicle', 'can_delete_inbound_data'] },
-  { methods: ['POST'], pattern: /^\/photos\/unloading(?:\/|$)/, permissions: ['can_input_qc_photos', 'can_process_unloading'] },
+  { methods: ['POST'], pattern: /^\/photos\/unloading(?:\/|$)/, permissions: ['can_input_qc_photos', 'can_process_unloading', 'can_input_sj_do'] },
   { methods: ['DELETE'], pattern: /^\/photos\/unloading(?:\/|$)/, permissions: ['can_delete_inbound_data'] },
   { methods: ['GET'], pattern: /^\/documents\/surat-jalan(?:\/|$)/, permissions: ['permission_preview_sj', 'can_export_pdf', 'can_download_pdf_po', 'can_upload_pdf_sj_do'] },
   { methods: ['GET'], pattern: /^\/documents\/[^/]+\/(?:preview|download)(?:\/|$)/, permissions: ['permission_preview_sj', 'can_export_pdf', 'can_download_pdf_po', 'can_upload_pdf_sj_do'] },
   { methods: ['GET'], pattern: /^\/documents\/pdf(?:\/|$)/, permissions: ['permission_preview_sj', 'can_export_pdf', 'can_download_pdf_po', 'can_upload_pdf_sj_do'] },
   { methods: ['POST', 'DELETE'], pattern: /^\/documents\/pdf(?:\/|$)/, permissions: ['can_upload_pdf_sj_do', 'can_delete_inbound_data'] },
   { methods: ['GET'], pattern: /^\/po-templates\/[^/]+\/pdf(?:\/|$)/, permissions: ['permission_preview_sj', 'can_download_pdf_po', 'can_export_pdf', 'can_view_create_po'] },
-  { methods: ['POST'], pattern: /^\/media\/(?:presign-put|commit)(?:\/|$)/, permissions: ['can_input_inbound', 'can_edit_active_vehicle_photo', 'can_input_qc_photos', 'can_process_unloading', 'can_upload_pdf_sj_do', 'permission_input_asn', 'can_input_schedule_inbound', 'can_edit_schedule_inbound'] },
+  { methods: ['POST'], pattern: /^\/media\/(?:presign-put|commit)(?:\/|$)/, permissions: ['can_input_inbound', 'can_edit_active_vehicle_photo', 'can_input_qc_photos', 'can_process_unloading', 'can_input_sj_do', 'can_upload_pdf_sj_do', 'permission_input_asn', 'can_input_schedule_inbound', 'can_edit_schedule_inbound'] },
   { methods: ['GET'], pattern: /^\/media\/presign-get(?:\/|$)/, permissions: ['permission_preview_sj', 'can_export_pdf', 'can_download_pdf_po', 'can_view_schedule_inbound', 'can_view_unloading', 'can_view_pending'] },
   { methods: ['POST', 'DELETE'], pattern: /^\/ba-documents(?:\/|$)/, permissions: ['can_manage_ba_inbound', 'can_manage_ba_tolakan', 'can_verify_ba_inbound'] },
   { methods: ['GET'], pattern: /^\/schedules\/asn-status(?:\/|$)/, permissions: ['permission_input_asn', 'can_view_schedule_inbound', 'can_input_schedule_inbound', 'can_edit_schedule_inbound'] },
@@ -109,6 +110,9 @@ export async function requirePermissionForRoute(req, res, next) {
 
     const roleName = String(req.authUser.role || '').trim();
     if (roleName.toLowerCase() === 'superuser') {
+      return next();
+    }
+    if (requiredPerms.includes('*')) {
       return next();
     }
 

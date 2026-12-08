@@ -1093,6 +1093,29 @@ function drawOxygenHeaderBannerOnPdf(doc, outerX, topY, outerWidth, headerH, tit
   }
 }
 
+async function resolvePhotoDataUrlForPdf(imgSrc) {
+  if (!imgSrc) return null;
+  const src = String(imgSrc).trim();
+  if (!src) return null;
+  if (src.startsWith('data:image')) return src;
+  if (!src.startsWith('/api/media/object') && !src.startsWith('http://') && !src.startsWith('https://')) {
+    return null;
+  }
+  try {
+    const res = await fetch(src, { credentials: 'include' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' && reader.result.startsWith('data:image') ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 // ============================================================================
 // GENERATE INBOUND PDF REPORT (SAMA PERSIS DENGAN image_2863a624.png)
 // ============================================================================
@@ -1259,6 +1282,13 @@ async function generateInboundPdfReport(recordId, noPolisi, noAntrian, tanggal) 
     }
   ];
 
+  const resolvedPhotos = await Promise.all(
+    photoSlots.map((slot) => resolvePhotoDataUrlForPdf(slot.img))
+  );
+  photoSlots.forEach((slot, idx) => {
+    slot.resolvedDataUrl = resolvedPhotos[idx];
+  });
+
   photoSlots.forEach((slot, idx) => {
     const colIndex = idx % 2;
     const rowIndex = Math.floor(idx / 2);
@@ -1286,9 +1316,13 @@ async function generateInboundPdfReport(recordId, noPolisi, noAntrian, tanggal) 
     const imgW = photoCardW - (pad * 2);
     const imgH = photoBoxH - pad - captionH - 2;
 
-    if (slot.img && String(slot.img).startsWith('data:image')) {
+    const imgDataUrl = slot.resolvedDataUrl;
+    if (imgDataUrl && String(imgDataUrl).startsWith('data:image')) {
       try {
-        doc.addImage(slot.img, 'JPEG', imgX, imgY, imgW, imgH);
+        const mimeMatch = String(imgDataUrl).match(/^data:image\/([a-zA-Z0-9+]+);/i);
+        const rawFmt = (mimeMatch ? mimeMatch[1] : 'jpeg').toUpperCase();
+        const imgFmt = rawFmt === 'PNG' ? 'PNG' : (rawFmt === 'WEBP' ? 'WEBP' : 'JPEG');
+        doc.addImage(imgDataUrl, imgFmt, imgX, imgY, imgW, imgH);
       } catch (err) {
         doc.setFillColor(241, 245, 249);
         doc.rect(imgX, imgY, imgW, imgH, 'F');

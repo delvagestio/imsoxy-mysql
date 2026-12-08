@@ -910,6 +910,15 @@ function isArmadaRejected(r) {
   );
 }
 
+function isCorePhotoMediaValue(val) {
+  if (typeof isValidPhotoMediaValue === 'function') {
+    return isValidPhotoMediaValue(val);
+  }
+  if (!val) return false;
+  const s = String(val).trim();
+  return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
+}
+
 function hasRecordUnloadingActivity(r) {
   if (!r || isArmadaRejected(r)) return false;
   return Boolean(
@@ -919,10 +928,10 @@ function hasRecordUnloadingActivity(r) {
     r.hasFotoFinish ||
     r.hasFotoBarang ||
     r.hasFotoDokumen ||
-    (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')) ||
-    (r.fotoFinishUnloading && String(r.fotoFinishUnloading).startsWith('data:image')) ||
-    (r.fotoBarangUnloading && String(r.fotoBarangUnloading).startsWith('data:image')) ||
-    (r.fotoDokumenUnloading && String(r.fotoDokumenUnloading).startsWith('data:image')) ||
+    isCorePhotoMediaValue(r.fotoStartUnloading) ||
+    isCorePhotoMediaValue(r.fotoFinishUnloading) ||
+    isCorePhotoMediaValue(r.fotoBarangUnloading) ||
+    isCorePhotoMediaValue(r.fotoDokumenUnloading) ||
     (r.unloadingStatus && r.unloadingStatus !== 'Menunggu Bongkar' && r.unloadingStatus !== 'Armada Ditolak')
   );
 }
@@ -936,10 +945,10 @@ function hasRecordUnloadingProgress(r) {
     r.hasFotoFinish ||
     r.hasFotoBarang ||
     r.hasFotoDokumen ||
-    (r.fotoStartUnloading && String(r.fotoStartUnloading).startsWith('data:image')) ||
-    (r.fotoFinishUnloading && String(r.fotoFinishUnloading).startsWith('data:image')) ||
-    (r.fotoBarangUnloading && String(r.fotoBarangUnloading).startsWith('data:image')) ||
-    (r.fotoDokumenUnloading && String(r.fotoDokumenUnloading).startsWith('data:image')) ||
+    isCorePhotoMediaValue(r.fotoStartUnloading) ||
+    isCorePhotoMediaValue(r.fotoFinishUnloading) ||
+    isCorePhotoMediaValue(r.fotoBarangUnloading) ||
+    isCorePhotoMediaValue(r.fotoDokumenUnloading) ||
     (r.unloadingStatus && r.unloadingStatus !== 'Menunggu Bongkar' && r.unloadingStatus !== 'Armada Ditolak')
   );
 }

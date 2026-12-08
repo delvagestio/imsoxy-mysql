@@ -21,16 +21,16 @@ import {
   upsertMediaObjectRow
 } from '../services/mediaRepository.js';
 
-const GATE_SLOTS = [
+export const GATE_SLOTS = [
   { key: 'fotoMasuk', legacyCol: 'foto_masuk' },
   { key: 'fotoKeluar', legacyCol: 'foto_keluar' }
 ];
 
-const UNLOADING_SLOTS = [
+export const UNLOADING_SLOTS = [
   { key: 'fotoStartUnloading', aliases: ['fotoStartUnloading', 'foto1'], legacyCol: 'foto_start_unloading' },
   { key: 'fotoFinishUnloading', aliases: ['fotoFinishUnloading', 'foto2'], legacyCol: 'foto_finish_unloading' },
-  { key: 'fotoTotalBarang', aliases: ['fotoTotalBarang', 'foto3'], legacyCol: 'foto_barang_unloading' },
-  { key: 'fotoSuratJalan', aliases: ['fotoSuratJalan', 'foto4'], legacyCol: 'foto_dokumen_unloading' }
+  { key: 'fotoTotalBarang', aliases: ['fotoTotalBarang', 'fotoBarangUnloading', 'foto3'], legacyCol: 'foto_barang_unloading' },
+  { key: 'fotoSuratJalan', aliases: ['fotoSuratJalan', 'fotoDokumenUnloading', 'foto4'], legacyCol: 'foto_dokumen_unloading' }
 ];
 
 async function storeSlotDataUrl({ refType, refId, slot, rawValue, createdBy }) {
@@ -83,7 +83,12 @@ async function resolveMediaSlots({ refType, refId, slotDefs, mode = 'data', lega
         result[def.key] = presigned.url;
       } else {
         const buf = await getObject(meta.storage_key);
-        result[def.key] = buf ? `data:${meta.mime || 'image/jpeg'};base64,${buf.toString('base64')}` : null;
+        if (buf) {
+          result[def.key] = `data:${meta.mime || 'image/jpeg'};base64,${buf.toString('base64')}`;
+        } else {
+          result[def.key] = null;
+          missingCount++;
+        }
       }
     } else {
       result[def.key] = null;
@@ -160,6 +165,16 @@ export async function commitMediaObject(req, res) {
       return res.status(400).json({ success: false, message: 'Tipe MIME media tidak diizinkan' });
     }
     const safeKey = sanitizeStorageKey(storageKey);
+    const activeDriver = getActiveStorageDriver();
+    if (activeDriver === 'local') {
+      const uploadedBuf = await getObject(safeKey);
+      if (!uploadedBuf || uploadedBuf.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Objek media belum ditemukan di storage lokal sebelum commit'
+        });
+      }
+    }
     const createdBy = req.authUser?.username || req.body?.createdBy || null;
     await upsertMediaObjectRow({
       refType,
@@ -169,7 +184,7 @@ export async function commitMediaObject(req, res) {
       mime: cleanMime,
       bytes,
       checksumSha256,
-      driver: getActiveStorageDriver(),
+      driver: activeDriver,
       createdBy
     });
     const presignedGet = createPresignedGetUrl({ storageKey: safeKey });
@@ -371,7 +386,12 @@ export async function getUnloadingPhotos(req, res) {
       mode,
       legacyQuery: 'SELECT foto_start_unloading, foto_finish_unloading, foto_barang_unloading, foto_dokumen_unloading FROM inbound_photos_unloading WHERE inbound_id = ? LIMIT 1'
     });
-    res.json({ success: true, data, mediaObjects });
+    const responseData = {
+      ...data,
+      fotoBarangUnloading: data.fotoTotalBarang ?? null,
+      fotoDokumenUnloading: data.fotoSuratJalan ?? null
+    };
+    res.json({ success: true, data: responseData, mediaObjects });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

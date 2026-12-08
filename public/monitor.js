@@ -2229,7 +2229,7 @@ async function openPhotoModal(recordId) {
     bodyEl.innerHTML = slots.map(s => (
       '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-2">' +
         '<div class="text-xs font-extrabold text-[#1d236e] uppercase">' + s.title + '</div>' +
-        ((s.img && String(s.img).startsWith('data:image'))
+        ((typeof isValidPhotoMediaValue === 'function' ? isValidPhotoMediaValue(s.img) : (s.img && (String(s.img).startsWith('data:image') || String(s.img).startsWith('/api/media/object') || String(s.img).startsWith('http://') || String(s.img).startsWith('https://'))))
           ? '<div class="rounded-xl overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center h-52">' +
               '<img src="' + s.img + '" alt="' + s.title + '" class="max-h-52 w-auto object-contain">' +
             '</div>'
