@@ -39,7 +39,7 @@ export const ROUTE_PERMISSION_RULES = [
   { methods: ['DELETE'], pattern: /^\/schedules(?:\/|$)/, permissions: ['can_delete_schedule_inbound', 'can_superuser_edit_delete_schedule'] },
   { methods: ['POST', 'PUT'], pattern: /^\/po-templates(?:\/|$)/, permissions: ['can_create_po_manual', 'can_bulk_upload_po', 'can_edit_delete_po'] },
   { methods: ['DELETE'], pattern: /^\/po-templates(?:\/|$)/, permissions: ['can_edit_delete_po'] },
-  { methods: ['POST', 'DELETE'], pattern: /^\/master-sku(?:\/|$)/, permissions: ['can_manage_master_sku'] },
+  { methods: ['POST', 'PUT', 'DELETE'], pattern: /^\/master-sku(?:\/|$)/, permissions: ['can_manage_master_sku'] },
   { methods: ['GET'], pattern: /^\/queue\/tickets\/[^/]+(?:\/|$)/, permissions: ['can_view_feedback_inbound', 'can_reply_feedback_chat', 'can_action_fu_seller', 'can_create_fu_ticket', 'can_close_fu_ticket'] },
   { methods: ['GET'], pattern: /^\/tickets\/[^/]+\/(?:discussion|status|history|attachments)(?:\/|$)/, permissions: ['can_view_feedback_inbound', 'can_reply_feedback_chat', 'can_action_fu_seller', 'can_create_fu_ticket', 'can_close_fu_ticket'] },
   { methods: ['POST'], pattern: /^\/tickets\/[^/]+\/messages(?:\/|$)/, permissions: ['can_reply_feedback_chat', 'can_action_fu_seller'] },

@@ -4900,7 +4900,7 @@
           </div>
           <div>
             <h3 id="masterSkuModalTitle" class="font-extrabold text-sm sm:text-base text-white">Input Master SKU Baru</h3>
-            <p id="masterSkuModalSubtitle" class="text-[11px] text-cyan-100/90">Tambahkan SKU baru atau perbarui SKU eksisting (Kode SKU &amp; Deskripsi sama otomatis me-replace data lama)</p>
+            <p id="masterSkuModalSubtitle" class="text-[11px] text-cyan-100/90">Tambahkan SKU baru ke MySQL (data dengan Kode SKU, Deskripsi, dan Varian yang sama difilter sebagai duplikat)</p>
           </div>
         </div>
         <button type="button" onclick="closeMasterSkuModal()" class="text-white/75 hover:text-white text-xl font-bold w-8 h-8 rounded-xl hover:bg-white/10 flex items-center justify-center cursor-pointer">&times;</button>
@@ -4910,7 +4910,7 @@
       <form id="formMasterSkuManual" onsubmit="handleSaveMasterSkuSubmit(event)" class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs custom-scrollbar">
         <div id="masterSkuReplaceNoticeBadge" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold text-[11px] flex items-center gap-2">
           <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-          <span>Kode SKU dan deskripsi ini sudah terdaftar di database. Menyimpan form akan me-replace (memperbarui) data SKU tersebut.</span>
+          <span>Kombinasi Kode SKU, SKU Deskripsi, dan SKU Varian ini sudah terdaftar di database. Data duplikat akan difilter dan tidak menimpa data lama.</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -4936,7 +4936,7 @@
           </div>
           <div>
             <label class="font-bold text-slate-700 uppercase block mb-1">SKU Varian</label>
-            <input type="text" id="inputSkuVarian" placeholder="Contoh: Regular / 30gr"
+            <input type="text" id="inputSkuVarian" oninput="checkMasterSkuDuplicateLive()" placeholder="Contoh: Regular / 30gr"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-medium text-slate-800 bg-white outline-none focus:ring-2 focus:ring-cyan-600">
           </div>
         </div>
@@ -6674,12 +6674,12 @@
   <!-- SCRIPT MODULAR APLIKASI (v1.5.7 MySQL Edition) -->
   <script src="/core.js?v=1.5.7-mob6&r=5"></script>
   <script src="/queue-seq.js?v=1.5.7-mob6&r=3"></script>
-  <script src="/db.js?v=1.5.7-mob6&r=5"></script>
+  <script src="/db.js?v=1.5.7-mob6&r=6"></script>
   <script src="/auth.js?v=1.5.7-mob6&r=3"></script>
   <script src="/ops.js?v=1.5.7-mob6&r=4"></script>
   <script src="/monitor.js?v=1.5.7-mob6&r=4"></script>
   <script src="/export.js?v=1.5.7-mob6&r=5"></script>
-  <script src="/master-sku.js?v=1.5.7-mob6&r=3"></script>
+  <script src="/master-sku.js?v=1.5.7-mob6&r=4"></script>
   <script src="/schedule-inbound.js?v=1.5.7-mob6&r=3"></script>
   <script src="/speaker-alert.js?v=1.5.7-mob1"></script>
 </body>

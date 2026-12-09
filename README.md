@@ -73,7 +73,7 @@ Whether you are an operations manager, warehouse supervisor, or developer onboar
 
 6. **PO / Surat Jalan Templates & Master SKU Catalog**
    - Manages PO / *Surat Jalan* templates (`inbound_po_templates`, `inbound_po_template_items`) with strict `master_sku` validation, manual entry, Excel bulk import via **SheetJS (`xlsx`)**, and server-side PDF rendering & verification (`poPdfRenderer.js`, `/api/po-templates/:id/pdf`).
-   - Maintains the warehouse SKU catalog (`master_sku`) with dimensions, automated CBM ($m^3$) calculation, and `FEFO`/`FIFO`/`LIFO` handling rules.
+   - Maintains the warehouse SKU catalog (`master_sku`) with server-first MySQL persistence, dimensions, automated CBM ($m^3$) calculation, `FEFO`/`FIFO`/`LIFO` handling rules, 3-column duplicate filtering (`Kode SKU`, `SKU Deskripsi`, `SKU Varian`) on single (`POST /api/master-sku`, returning HTTP `409`) and partial chunked batch imports (`POST /api/master-sku/batch`, skipping only duplicates while inserting all valid non-duplicate rows), explicit row updates (`PUT /api/master-sku/:id`), and live `MASTER_SKU` SSE synchronization.
 
 7. **Follow-Up Ticket Queue, Discussion Room & Ticket Locking**
    - Multi-ticket seller issue tracking (`inbound_followups`, `inbound_followup_submissions`) with queue prioritization (`/api/queue/tickets`), discussion workspace (`queueController.js`), and role-gated ticket closure (`ticketLockService.js`) that returns HTTP `423 Locked` when attempting to reply to closed tickets.
@@ -84,7 +84,7 @@ Whether you are an operations manager, warehouse supervisor, or developer onboar
 
 9. **Schema Explorer, Health Probes & Compatibility Layer**
    - Built-in database schema & table preview inspector (`/api/database/schema`), activity notifications (`activity_notifications`), and Kubernetes/Docker-ready liveness and readiness probes (`/health`, `/ready`, `/api/health`).
-   - Includes a `/oxygen_bekasi/*.json` compatibility router (`server/routes/compat.js`) and Firebase-to-MySQL sync utilities (`scripts/sync-firebase-to-mysql.js`) for seamless migration from legacy RTDB workflows.
+   - Includes a `/oxygen_bekasi/*.json` compatibility router (`server/routes/compat.js`) for legacy non-BA modules, while runtime Firebase sync (`POST /api/sync/firebase-to-mysql`) is disabled (`HTTP 410 Gone`) as the application operates directly on MySQL (`scripts/sync-firebase-to-mysql.js` remains as a manual CLI archive).
 
 ---
 
@@ -139,13 +139,13 @@ flowchart LR
 │   ├── controllers/            # Domain controllers (auth, gate, unloading, asn, queue, po, ba, media, etc.)
 │   ├── middleware/             # securityMiddleware.js, rbacMiddleware.js, requestLogger.js
 │   ├── routes/                 # api.js (/api/*), health.js (/health, /ready), compat.js
-│   ├── services/               # asnStorageService, auditLogger, documentPreviewService, objectStorage, ticketLockService, poPdfRenderer
+│   ├── services/               # asnStorageService, auditLogger, documentPreviewService, masterSkuService, objectStorage, ticketLockService, poPdfRenderer
 │   ├── sse/                    # sseHub.js (real-time Server-Sent Events broadcaster)
 │   ├── utils/                  # authSecurity.js, compatAdapter.js, logger.js, requestContext.js, sqlDate.js
 │   └── validators/             # asnValidator.js, poSchema.js
 ├── migration_sql/              # Idempotent DDL schemas (06_schema_*.sql through 10_schema_*.sql)
 ├── scripts/                    # Lint runner, DDL/media/Argon2 migration scripts, Firebase sync & cleanup
-└── tests/                      # 7 Node unit test suites (.test.mjs) + 7 QA/UAT/mobile suites (.test.cjs)
+└── tests/                      # 11 Node unit test suites (.test.mjs) + 7 QA/UAT/mobile suites (.test.cjs)
 ```
 
 ---
@@ -167,7 +167,7 @@ Idempotent schema upgrades live in [`migration_sql/`](migration_sql/10_schema_in
 
 ## Security & Production Hardening
 
-- **Password & Session Security:** Passwords use **Argon2id** (`argon2`) with automatic migration from legacy hashes on login. Sessions use signed `httpOnly` cookies (`AUTH_TOKEN_SECRET`, minimum 16 characters in production) and database-backed refresh tokens (`auth_refresh_tokens`) rotated atomically (`FOR UPDATE` + `NOW()`).
+- **Password & Session Security:** Passwords use **Argon2id** (`argon2`) with automatic migration from legacy hashes on login. Sessions use signed `httpOnly` cookies (`AUTH_TOKEN_SECRET`, minimum 16 characters in production) and database-backed refresh tokens (`auth_refresh_tokens`) rotated atomically (`FOR UPDATE` + `NOW()`), with automatic same-origin `HTTP 401` token refresh and request retry in `public/db.js` (`fetchNoCache`).
 - **Centralized RBAC Enforcement:** Route permissions are mapped declaratively in `server/middleware/rbacMiddleware.js` and enforced across both `/api/*` and compatibility endpoints when `STRICT_RBAC=true`.
 - **Reverse Proxy & Network Hardening:** Supports `TRUST_PROXY` (for Cloudflare / Nginx / Caddy), reads `CF-Connecting-IP` safely for rate limiting (`requestContext.js`), strips `X-Powered-By`, enforces allowlisted `CORS_ORIGINS` in production, and redacts sensitive fields (`password`, `authorization`, cookies) in **Pino** logs.
 - **Upload & XSS Protection:** Media controllers allow only verified image and PDF MIME types (blocking HTML/SVG to prevent stored XSS) and validate file headers with magic-byte checks before persisting.
@@ -281,9 +281,9 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | **Berita Acara (BA)** | `/api/ba-documents` | Discrepancy headers, linked vehicles, and SKU comparison lines |
 | **Schedules, ASN & Holidays** | `/api/schedules`, `/api/schedules/asn-status`, `/api/schedules/:scheduleId/asn`, `/api/asn/:asnId`, `GET /api/holidays` | Inbound reservation calendar, ASN upload/preview, and holiday rules |
 | **PO / Surat Jalan Templates** | `/api/po-templates`, `GET /api/po-templates/:id/pdf`, `/pdf/verify` | Template management, SKU validation, and server PDF rendering |
-| **Master SKU** | `/api/master-sku`, `POST /api/master-sku/batch` | Single & batch SKU catalog management |
+| **Master SKU** | `GET /api/master-sku`, `GET /api/master-sku/:id`, `POST /api/master-sku`, `PUT /api/master-sku/:id`, `POST /api/master-sku/batch`, `DELETE /api/master-sku/:id` | Single & chunked batch SKU catalog management with 3-column duplicate filtering |
 | **Tickets & Follow-Up** | `/api/queue`, `/api/queue/tickets`, `/api/tickets/:ticketId/*`, `/api/followups` | Ticket queue, discussion room, chat messages, attachments & ticket locks |
-| **Notifications, Schema & Sync** | `/api/notifications`, `GET /api/database/schema`, `GET /api/database/tables/:tableName/preview`, `POST /api/sync/firebase-to-mysql` | Activity log feed, MySQL schema inspector & legacy sync |
+| **Notifications, Schema & Sync** | `/api/notifications`, `GET /api/database/schema`, `GET /api/database/tables/:tableName/preview`, `POST /api/sync/firebase-to-mysql` (`410 Gone`) | Activity log feed, MySQL schema inspector & disabled runtime Firebase sync |
 | **Legacy Compatibility** | `/oxygen_bekasi/*.json` | Drop-in RTDB-to-MySQL compatibility adapter |
 
 ---
@@ -294,7 +294,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | :--- | :--- |
 | `npm run dev` | Start Vite development server on port `3002` |
 | `npm run server` / `npm start` | Start Express API & static server on port `5000` |
-| `npm run lint` | Run syntax and code hygiene checks across 83 JS/MJS/CJS files (`scripts/lint.mjs`) |
+| `npm run lint` | Run syntax and code hygiene checks across 91 JS/MJS/CJS files (`scripts/lint.mjs`) |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) on `src/` |
 | `npm run build` | Build production client bundle to `dist/` |
 | `npm run db:migrate` | Apply core schema migrations and verify RBAC columns |
@@ -302,7 +302,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | `npm run db:backfill-media` | Backfill legacy base64 photos into `media_objects` |
 | `npm run db:sync` | Sync operational records from Firebase RTDB to MySQL |
 | `npm run db:clean` | Scan and remove QA/test artifacts from the database |
-| `npm run test:unit` | Run 41 Node.js unit tests across 7 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening) |
+| `npm run test:unit` | Run 67 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
 | `npm test` | Run 7 QA, DB 11, 1,000+ UAT scenario, SQL, and mobile UI/schedule/modal suites |
 | `npm run test:ci` | Run `test:unit` followed by `npm test` (no live MySQL required) |
 | `npm run ci` | Run the complete local CI check: `lint` -> `typecheck` -> `test:ci` -> `build` |

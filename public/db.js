@@ -303,10 +303,22 @@ async function fetchNoCache(url, options = {}) {
   if (authToken && !mergedHeaders.Authorization && !mergedHeaders.authorization) {
     mergedHeaders.Authorization = 'Bearer ' + authToken;
   }
+  const originPrefix = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+    ? window.location.origin
+    : '';
   const isRelativeApi = typeof url === 'string' && url.startsWith('/');
+  const isSameOriginAbs = Boolean(
+    originPrefix &&
+    typeof url === 'string' &&
+    (url === originPrefix || url.startsWith(`${originPrefix}/`))
+  );
+  const isSameOriginApi = isRelativeApi || isSameOriginAbs;
+  const apiPath = isRelativeApi
+    ? url
+    : (isSameOriginAbs ? (url.slice(originPrefix.length) || '/') : '');
   const fetchInit = {
     ...rest,
-    ...(isRelativeApi && !rest.credentials ? { credentials: 'include' } : {}),
+    ...(isSameOriginApi && !rest.credentials ? { credentials: 'include' } : {}),
     ...(Object.keys(mergedHeaders).length > 0 ? { headers: mergedHeaders } : {}),
     cache: 'no-store',
     signal: rest.signal || controller.signal
@@ -319,8 +331,8 @@ async function fetchNoCache(url, options = {}) {
     clearTimeout(timer);
   }
 
-  const isAuthEndpoint = isRelativeApi && /^\/api\/auth\/(login|refresh|logout)\b/.test(url);
-  if (res && res.status === 401 && isRelativeApi && !isAuthEndpoint && !_retriedAfterRefresh) {
+  const isAuthEndpoint = isSameOriginApi && /^\/api\/auth\/(login|refresh|logout)\b/.test(apiPath);
+  if (res && res.status === 401 && isSameOriginApi && !isAuthEndpoint && !_retriedAfterRefresh) {
     const refreshed = await refreshAccessTokenOnce();
     if (refreshed) {
       return fetchNoCache(url, { ...options, _retriedAfterRefresh: true });

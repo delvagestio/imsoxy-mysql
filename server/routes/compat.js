@@ -78,7 +78,7 @@ router.patch('/meta.json', requireAuthForMetaWrite, async (req, res) => {
 });
 
 router.get('/meta_db8.json', (req, res) => {
-  res.json({ masterSkuUpdatedAt: sseHub.getMeta().masterSkuUpdatedAt || Date.now() });
+  res.json({ masterSkuUpdatedAt: sseHub.getMeta().masterSkuUpdatedAt || 0 });
 });
 
 router.patch('/meta_db8.json', requireAuthForMetaWrite, async (req, res) => {
@@ -277,7 +277,7 @@ router.put('/master_sku.json', (req, res) => {
 });
 router.put('/master_sku/:id.json', (req, res) => {
   const body = withIdBody(req, 'kodeSku');
-  return sendCompatWrite(skuCtrl.saveSku, req, res, { overrides: { body }, successBody: body });
+  return sendCompatWrite(skuCtrl.upsertCompatSku, req, res, { overrides: { body }, successBody: body });
 });
 router.delete('/master_sku/:id.json', (req, res) => sendCompatWrite(skuCtrl.deleteSku, req, res));
 

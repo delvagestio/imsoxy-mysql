@@ -18,6 +18,7 @@ class SseHub {
       gateUpdatedAt: Date.now(),
       unloadingUpdatedAt: Date.now(),
       queuesUpdatedAt: Date.now(),
+      masterSkuUpdatedAt: 0,
       fuSellerUpdatedAt: Date.now(),
       createPoUpdatedAt: Date.now(),
       maxDailySeqDate: today,
@@ -54,6 +55,11 @@ class SseHub {
       const fuMetaRows = await query('SELECT updated_at_ms FROM system_meta_sync WHERE module = ? LIMIT 1', ['FU_SELLER']);
       if (fuMetaRows.length > 0 && fuMetaRows[0].updated_at_ms) {
         this.currentMeta.fuSellerUpdatedAt = Number(fuMetaRows[0].updated_at_ms) || this.currentMeta.fuSellerUpdatedAt;
+      }
+
+      const skuMetaRows = await query('SELECT updated_at_ms FROM system_meta_sync WHERE module = ? LIMIT 1', ['MASTER_SKU']);
+      if (skuMetaRows.length > 0 && skuMetaRows[0].updated_at_ms) {
+        this.currentMeta.masterSkuUpdatedAt = Number(skuMetaRows[0].updated_at_ms) || 0;
       }
 
       const today = getWibDateStr();
@@ -118,6 +124,10 @@ class SseHub {
     if (patch.createPoUpdatedAt === undefined && isPoAction) {
       this.currentMeta.createPoUpdatedAt = now;
     }
+    const isSkuAction = Boolean(patch.lastAction && patch.lastAction.includes('SKU'));
+    if (patch.masterSkuUpdatedAt === undefined && isSkuAction) {
+      this.currentMeta.masterSkuUpdatedAt = now;
+    }
 
     const payload = `data: ${JSON.stringify(this.currentMeta)}\n\n`;
     for (const res of this.clients) {
@@ -142,6 +152,14 @@ class SseHub {
            VALUES ('CREATE_PO', ?, ?, ?)
            ON DUPLICATE KEY UPDATE updated_at_ms = VALUES(updated_at_ms), last_record_id = VALUES(last_record_id), last_action = VALUES(last_action)`,
           [this.currentMeta.createPoUpdatedAt || now, this.currentMeta.lastRecordId || null, this.currentMeta.lastAction || 'PO_UPDATE']
+        );
+      }
+      if (patch.masterSkuUpdatedAt !== undefined || isSkuAction) {
+        await execute(
+          `INSERT INTO system_meta_sync (module, updated_at_ms, last_record_id, last_action)
+           VALUES ('MASTER_SKU', ?, ?, ?)
+           ON DUPLICATE KEY UPDATE updated_at_ms = VALUES(updated_at_ms), last_record_id = VALUES(last_record_id), last_action = VALUES(last_action)`,
+          [this.currentMeta.masterSkuUpdatedAt || now, this.currentMeta.lastRecordId || null, this.currentMeta.lastAction || 'SKU_UPDATE']
         );
       }
     } catch (e) {

@@ -20,17 +20,21 @@ function skuEscapeJsAttr(value) {
 let masterSkuCurrentPage = 1;
 let masterSkuPageSize = 500;
 let masterSkuEditOriginalKey = '';
+let masterSkuEditOriginalId = '';
 
-function getMasterSkuCompositeKey(kodeSku, skuDeskripsi) {
+function getMasterSkuCompositeKey(kodeSku, skuDeskripsi = '', skuVarian = '') {
   const cleanSku = String(kodeSku || '').trim().toUpperCase();
-  const cleanDesk = String(skuDeskripsi || '').trim().toUpperCase();
-  return `${cleanSku}__${cleanDesk}`;
+  const cleanDesk = (String(skuDeskripsi || '').trim() || '-').toUpperCase();
+  const cleanVar = String(skuVarian || '').trim().toUpperCase();
+  return `${cleanSku}||${cleanDesk}||${cleanVar}`;
 }
 
-function sanitizeSkuFirebaseKey(kodeSku, skuDeskripsi = '') {
+function sanitizeSkuFirebaseKey(kodeSku, skuDeskripsi = '', skuVarian = '') {
   const cleanSku = String(kodeSku || '').trim().toUpperCase().replace(/[.#$\[\]\/]/g, '_');
-  const cleanDesk = String(skuDeskripsi || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 30);
-  return cleanDesk ? `${cleanSku}__${cleanDesk}` : cleanSku;
+  const cleanDesk = String(skuDeskripsi || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 24);
+  const cleanVar = String(skuVarian || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 16);
+  const suffix = [cleanDesk, cleanVar].filter(Boolean).join('_');
+  return suffix ? `${cleanSku}__${suffix}` : cleanSku;
 }
 
 function parseMasterSkuNumeric(val) {
@@ -77,6 +81,7 @@ function normalizeSingleMasterSkuRecord(raw) {
 
   const kodeSku = String(
     raw.kodeSku ??
+    raw.kode_sku ??
     raw['Kode SKU'] ??
     raw['KODE SKU'] ??
     raw.Kode_SKU ??
@@ -87,8 +92,9 @@ function normalizeSingleMasterSkuRecord(raw) {
 
   if (!kodeSku) return null;
 
-  const skuDeskripsi = String(
+  const rawDesc = String(
     raw.skuDeskripsi ??
+    raw.sku_deskripsi ??
     raw['SKU Deksripsi'] ??
     raw['SKU Deskripsi'] ??
     raw.SKU_Deskripsi ??
@@ -98,9 +104,11 @@ function normalizeSingleMasterSkuRecord(raw) {
     raw.nama ??
     ''
   ).trim();
+  const skuDeskripsi = rawDesc || '-';
 
   const skuVarian = String(
     raw.skuVarian ??
+    raw.sku_varian ??
     raw['SKU Varian'] ??
     raw.SKU_Varian ??
     raw.varian ??
@@ -111,35 +119,35 @@ function normalizeSingleMasterSkuRecord(raw) {
   const status = /^inactive|nonaktif|non-aktif|mati$/i.test(rawStatus) ? 'Inactive' : 'Active';
 
   const grossWeightGr = parseMasterSkuNumeric(
-    raw.grossWeightGr ?? raw['Gross Weight (gr)'] ?? raw.Gross_Weight ?? raw.grossWeight ?? 0
+    raw.grossWeightGr ?? raw.gross_weight_gr ?? raw['Gross Weight (gr)'] ?? raw.Gross_Weight ?? raw.grossWeight ?? raw.beratGr ?? 0
   );
   const netWeightGr = parseMasterSkuNumeric(
-    raw.netWeightGr ?? raw['Net Weight (gr)'] ?? raw.Net_Weight ?? raw.netWeight ?? 0
+    raw.netWeightGr ?? raw.net_weight_gr ?? raw['Net Weight (gr)'] ?? raw.Net_Weight ?? raw.netWeight ?? 0
   );
   const lengthCm = parseMasterSkuNumeric(
-    raw.lengthCm ?? raw['Length (cm)'] ?? raw.Length_cm ?? raw.length ?? 0
+    raw.lengthCm ?? raw.length_cm ?? raw.panjangCm ?? raw['Length (cm)'] ?? raw.Length_cm ?? raw.length ?? 0
   );
   const widthCm = parseMasterSkuNumeric(
-    raw.widthCm ?? raw['Width (cm)'] ?? raw.Width_cm ?? raw.width ?? 0
+    raw.widthCm ?? raw.width_cm ?? raw.lebarCm ?? raw['Width (cm)'] ?? raw.Width_cm ?? raw.width ?? 0
   );
   const heightCm = parseMasterSkuNumeric(
-    raw.heightCm ?? raw['Height (cm)'] ?? raw.Height_cm ?? raw.height ?? 0
+    raw.heightCm ?? raw.height_cm ?? raw.tinggiCm ?? raw['Height (cm)'] ?? raw.Height_cm ?? raw.height ?? 0
   );
 
   const skuRules = String(
-    raw.skuRules ?? raw['SKU Rules'] ?? raw.SKU_Rules ?? 'FEFO'
+    raw.skuRules ?? raw.sku_rules ?? raw['SKU Rules'] ?? raw.SKU_Rules ?? raw.fefoFifo ?? 'FEFO'
   ).trim().toUpperCase() || 'FEFO';
 
   const deskripsiRules = resolveDefaultDeskripsiRules(
     skuRules,
-    raw.deskripsiRules ?? raw['Deskripsi Rules'] ?? raw.Deskripsi_Rules ?? ''
+    raw.deskripsiRules ?? raw.deskripsi_rules ?? raw['Deskripsi Rules'] ?? raw.Deskripsi_Rules ?? ''
   );
 
-  const rawCbm = raw.cbmM3 ?? raw['CBM (m³)'] ?? raw['CBM (m3)'] ?? raw.CBM ?? 0;
+  const rawCbm = raw.cbmM3 ?? raw.cbm_m3 ?? raw['CBM (m³)'] ?? raw['CBM (m3)'] ?? raw.CBM ?? 0;
   const cbmM3 = calculateSkuCbmFromCm(lengthCm, widthCm, heightCm, rawCbm);
 
   return {
-    id: raw.id || sanitizeSkuFirebaseKey(kodeSku, skuDeskripsi),
+    id: raw.id ? String(raw.id).trim() : '',
     kodeSku,
     skuDeskripsi,
     skuVarian,
@@ -152,8 +160,8 @@ function normalizeSingleMasterSkuRecord(raw) {
     skuRules,
     deskripsiRules,
     cbmM3,
-    updatedAtMs: Number(raw.updatedAtMs) || Date.now(),
-    updatedBy: String(raw.updatedBy || '')
+    updatedAtMs: Number(raw.updatedAtMs ?? raw.updated_at_ms) || Date.now(),
+    updatedBy: String(raw.updatedBy ?? raw.updated_by ?? '')
   };
 }
 
@@ -163,13 +171,15 @@ function normalizeMasterSkuArray(rawInput) {
     ? rawInput
     : (typeof rawInput === 'object' ? Object.values(rawInput) : []);
 
-  // Deduplicate by kodeSku & skuDeskripsi: jika ditemukan duplikat, replace dengan item terbaru (baris terakhir)
+  // Deduplicate by 3 kolom (kodeSku + skuDeskripsi + skuVarian): pertahankan entri pertama, filter duplikat berikutnya
   const bySkuMap = new Map();
   items.forEach(item => {
     const norm = normalizeSingleMasterSkuRecord(item);
     if (norm && norm.kodeSku) {
-      const compKey = getMasterSkuCompositeKey(norm.kodeSku, norm.skuDeskripsi);
-      bySkuMap.set(compKey, norm);
+      const compKey = getMasterSkuCompositeKey(norm.kodeSku, norm.skuDeskripsi, norm.skuVarian);
+      if (!bySkuMap.has(compKey)) {
+        bySkuMap.set(compKey, norm);
+      }
     }
   });
 
@@ -282,13 +292,57 @@ function updateMasterSkuBadgeCount() {
   }
 }
 
+function syncMasterSkuMetaState(serverUpdatedAtMs, totalSkus, versionHash = '') {
+  const prevMeta = readDb8LocalMeta();
+  const resolvedTs = Number(serverUpdatedAtMs) > 0
+    ? Math.max(Number(prevMeta.updatedAtMs) || 0, Number(serverUpdatedAtMs))
+    : (Number(prevMeta.updatedAtMs) || 0);
+  const resolvedTotal = Number(totalSkus) >= 0
+    ? Number(totalSkus)
+    : (Array.isArray(masterSkuRecords) ? masterSkuRecords.length : 0);
+
+  saveDb8LocalMeta({
+    updatedAtMs: resolvedTs,
+    totalSkus: resolvedTotal,
+    versionHash: versionHash || prevMeta.versionHash || '',
+    lastCheckedAtMs: Date.now()
+  });
+
+  if (typeof localCloudMeta === 'object' && localCloudMeta && resolvedTs > 0) {
+    localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, resolvedTs);
+    if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
+  }
+}
+
+async function parseMasterSkuApiResponse(res, fallbackMessage = 'Permintaan Master SKU ke server MySQL gagal.') {
+  if (!res) {
+    const err = new Error(fallbackMessage);
+    err.status = 0;
+    throw err;
+  }
+  let payload = null;
+  try {
+    payload = typeof res.json === 'function' ? await res.json() : null;
+  } catch (_e) {
+    payload = null;
+  }
+  if (!res.ok) {
+    const msg = (payload && (payload.message || payload.error)) || `${fallbackMessage} (HTTP ${res.status})`;
+    const err = new Error(msg);
+    err.status = res.status;
+    err.payload = payload;
+    throw err;
+  }
+  return payload;
+}
+
 async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
   if (_db8LoadInFlightPromise && !forceRemote) {
     return _db8LoadInFlightPromise;
   }
   const runPromise = (async () => {
     const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : {};
-    const hasMysql = typeof isMysqlMode !== 'undefined' && isMysqlMode;
+    const hasMysql = typeof isMysqlMode !== 'undefined' ? Boolean(isMysqlMode) : true;
     const db8Url = cleanFirebaseUrl(
       urls.db8 !== undefined
         ? urls.db8
@@ -307,7 +361,7 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
           hasLocalCache = true;
           renderMasterSkuSection();
         }
-      } catch (e) {}
+      } catch (_e) {}
     }
 
     const hintUpdatedAt = Number(options && options.remoteUpdatedAt) || 0;
@@ -315,48 +369,24 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
       return masterSkuRecords;
     }
 
-    // 2. Cek /oxygen_bekasi/meta_db8.json ringan sebelum menarik seluruh master_sku.json
+    // 2. Cek metadata ringan (/api/meta dengan fallback /oxygen_bekasi/meta_db8.json) bila cache lokal tersedia
     let remoteMetaTs = hintUpdatedAt;
     let remoteMarkedCleared = false;
-    if (db8Url || hasMysql) {
+    if (!forceRemote && hasLocalCache && (hasMysql || db8Url)) {
       try {
-        const metaRes = await fetchNoCache(`${db8Url}/oxygen_bekasi/meta_db8.json`, { timeoutMs: 10000 }).catch(() => null);
+        const primaryMetaUrl = hasMysql ? '/api/meta' : `${db8Url}/oxygen_bekasi/meta_db8.json`;
+        let metaRes = await fetchNoCache(primaryMetaUrl, { timeoutMs: 10000 }).catch(() => null);
+        if ((!metaRes || !metaRes.ok) && hasMysql) {
+          metaRes = await fetchNoCache('/oxygen_bekasi/meta_db8.json', { timeoutMs: 10000 }).catch(() => null);
+        }
         if (metaRes && metaRes.ok) {
-          const metaData = await metaRes.json().catch(() => null);
+          const metaJson = await metaRes.json().catch(() => null);
+          const metaData = (metaJson && metaJson.data && typeof metaJson.data === 'object') ? metaJson.data : metaJson;
           if (metaData && typeof metaData === 'object') {
-            remoteMetaTs = Math.max(remoteMetaTs, Number(metaData.updatedAtMs || metaData.masterSkuUpdatedAt) || 0);
+            remoteMetaTs = Math.max(remoteMetaTs, Number(metaData.masterSkuUpdatedAt || metaData.updatedAtMs) || 0);
             remoteMarkedCleared = metaData.lastAction === 'CLEAR_DB8' || metaData.totalSkus === 0;
-            if (remoteMarkedCleared && (remoteMetaTs >= (localMeta.updatedAtMs || 0) || forceRemote || !hasLocalCache)) {
-              masterSkuRecords = [];
-              if (typeof window !== 'undefined') window.masterSkuRecords = masterSkuRecords;
-              try { localStorage.removeItem(MASTER_SKU_STORAGE_KEY); } catch (_e) {}
-              safeSetItem('oxy_db8_cleared_v154', '1');
-              if (typeof deleteAppCacheFromIDB === 'function') {
-                await deleteAppCacheFromIDB(DB8_IDB_CACHE_KEY).catch(() => null);
-              }
-              saveDb8LocalMeta({
-                updatedAtMs: remoteMetaTs || Date.now(),
-                totalSkus: 0,
-                versionHash: '0_0',
-                lastCheckedAtMs: Date.now()
-              });
-              if (typeof localCloudMeta === 'object' && localCloudMeta) {
-                localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, remoteMetaTs);
-                if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
-              }
-              updateMasterSkuBadgeCount();
-              renderMasterSkuSection();
-              return masterSkuRecords;
-            }
-            const remoteHash = String(metaData.versionHash || '');
-            const hashMatches = Boolean(remoteHash && localMeta.versionHash && remoteHash === localMeta.versionHash);
-            if (!forceRemote && hasLocalCache && ((remoteMetaTs > 0 && remoteMetaTs <= (localMeta.updatedAtMs || 0)) || hashMatches)) {
-              saveDb8LocalMeta({
-                updatedAtMs: Math.max(localMeta.updatedAtMs || 0, remoteMetaTs),
-                totalSkus: masterSkuRecords.length,
-                versionHash: localMeta.versionHash || remoteHash,
-                lastCheckedAtMs: Date.now()
-              });
+            if (!remoteMarkedCleared && remoteMetaTs > 0 && remoteMetaTs <= (localMeta.updatedAtMs || 0)) {
+              syncMasterSkuMetaState(remoteMetaTs, masterSkuRecords.length, localMeta.versionHash);
               return masterSkuRecords;
             }
           }
@@ -364,13 +394,18 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
       } catch (_mErr) {}
     }
 
-    // 3. Tarik data dari MySQL compat (/oxygen_bekasi/master_sku.json) jika cache lokal belum ada / meta lebih baru / forceRemote === true
-    if (db8Url || hasMysql) {
+    // 3. Tarik data aktual langsung dari REST API MySQL (/api/master-sku)
+    if (hasMysql || db8Url) {
       try {
-        const res = await fetchNoCache(`${db8Url}/oxygen_bekasi/master_sku.json`, { timeoutMs: 30000 }).catch(() => null);
+        const endpoint = hasMysql ? '/api/master-sku' : `${db8Url}/oxygen_bekasi/master_sku.json`;
+        const res = await fetchNoCache(endpoint, { timeoutMs: 30000 }).catch(() => null);
         if (res && res.ok) {
-          const remoteData = await res.json().catch(() => null);
-          if (remoteData === null || (Array.isArray(remoteData) && remoteData.length === 0 && remoteMarkedCleared)) {
+          const payload = await res.json().catch(() => null);
+          const remoteData = Array.isArray(payload)
+            ? payload
+            : (payload && Array.isArray(payload.data) ? payload.data : (payload && typeof payload === 'object' && !('success' in payload) ? payload : null));
+
+          if (Array.isArray(remoteData) && remoteData.length === 0) {
             masterSkuRecords = [];
             if (typeof window !== 'undefined') window.masterSkuRecords = masterSkuRecords;
             safeSetItem('oxy_db8_cleared_v154', '1');
@@ -378,45 +413,33 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
             if (typeof deleteAppCacheFromIDB === 'function') {
               await deleteAppCacheFromIDB(DB8_IDB_CACHE_KEY).catch(() => null);
             }
-            saveDb8LocalMeta({
-              updatedAtMs: Math.max(remoteMetaTs, Date.now()),
-              totalSkus: 0,
-              versionHash: '0_0',
-              lastCheckedAtMs: Date.now()
-            });
+            syncMasterSkuMetaState(remoteMetaTs, 0, '0_0');
             updateMasterSkuBadgeCount();
             renderMasterSkuSection();
             return masterSkuRecords;
           }
+
           if (remoteData && typeof remoteData === 'object') {
             const remoteList = normalizeMasterSkuArray(remoteData);
             if (remoteList.length > 0) {
               localStorage.removeItem('oxy_db8_cleared_v154');
               const normSaved = saveMasterSkuToLocalCache(remoteList);
-              const finalTs = Math.max(remoteMetaTs, Date.now());
-              saveDb8LocalMeta({
-                updatedAtMs: finalTs,
-                totalSkus: normSaved.length,
-                versionHash: computeMasterSkuVersionHash(normSaved),
-                lastCheckedAtMs: Date.now()
-              });
-              if (typeof localCloudMeta === 'object' && localCloudMeta) {
-                localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, finalTs);
-                if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
-              }
+              const maxRowTs = normSaved.reduce((acc, row) => Math.max(acc, Number(row.updatedAtMs) || 0), 0);
+              const finalTs = Math.max(remoteMetaTs, maxRowTs);
+              syncMasterSkuMetaState(finalTs, normSaved.length, computeMasterSkuVersionHash(normSaved));
               renderMasterSkuSection();
               return masterSkuRecords;
             }
           }
         }
       } catch (err) {
-        console.warn('Gagal memuat Master SKU dari DB 8:', err);
+        console.warn('Gagal memuat Master SKU dari MySQL:', err);
       }
     }
 
-    // 4. Fallback ke seed bawaan (/master-sku-seed.json) hanya jika DB 8 benar-benar fresh (bukan CLEAR_DB8)
+    // 4. Fallback seed hanya jika non-MySQL dan belum pernah dibersihkan
     const wasCleared = remoteMarkedCleared || localStorage.getItem('oxy_db8_cleared_v154') === '1';
-    if ((!masterSkuRecords || masterSkuRecords.length === 0) && !wasCleared && typeof fetch === 'function') {
+    if (!hasMysql && (!masterSkuRecords || masterSkuRecords.length === 0) && !wasCleared && typeof fetch === 'function') {
       try {
         const seedRes = await fetch('/master-sku-seed.json', { cache: 'no-store' }).catch(() => null);
         if (seedRes && seedRes.ok) {
@@ -424,10 +447,9 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
           if (Array.isArray(seedData) && seedData.length > 0) {
             saveMasterSkuToLocalCache(seedData);
             renderMasterSkuSection();
-            pushBulkMasterSkuToDB8(masterSkuRecords, 'INITIAL_SEED').catch(() => null);
           }
         }
-      } catch (e) {}
+      } catch (_e) {}
     }
 
     renderMasterSkuSection();
@@ -444,117 +466,89 @@ async function loadMasterSkuFromDB8(forceRemote = false, options = {}) {
 
 async function pushBulkMasterSkuToDB8(skuList, actionLabelOrOpts = 'BULK_UPLOAD') {
   const opts = typeof actionLabelOrOpts === 'object' ? (actionLabelOrOpts || {}) : { actionLabel: String(actionLabelOrOpts || 'BULK_UPLOAD') };
-  const actionLabel = opts.actionLabel || 'BULK_UPLOAD';
-  const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : {};
-  const hasMysql = typeof isMysqlMode !== 'undefined' && isMysqlMode;
-  const db8Url = cleanFirebaseUrl(
-    urls.db8 !== undefined
-      ? urls.db8
-      : (hasMysql ? '' : ((typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS ? DEFAULT_MULTI_DB_URLS.db8 : '') || ''))
-  );
-  if (!db8Url && !hasMysql) return false;
-
-  const prevList = Array.isArray(masterSkuRecords) ? masterSkuRecords.slice() : [];
-  const prevById = new Map();
-  prevList.forEach(p => { if (p && p.id) prevById.set(p.id, p); });
+  const actorName = typeof currentUser === 'object' && currentUser ? (currentUser.fullName || currentUser.username || '') : '';
+  const nowTs = Date.now();
 
   const normalizedList = [];
-  const nextIds = new Set();
-  const nowTs = Date.now();
   (skuList || []).forEach(item => {
     const norm = normalizeSingleMasterSkuRecord(item);
-    if (norm && norm.id) {
-      normalizedList.push(norm);
-      nextIds.add(norm.id);
+    if (norm && norm.kodeSku) {
+      normalizedList.push({
+        ...norm,
+        updatedAtMs: norm.updatedAtMs || nowTs,
+        updatedBy: norm.updatedBy || actorName
+      });
     }
   });
 
-  // Hitung Delta Diff agar update/upload parsial hanya mengirim item SKU yang berubah/baru/terhapus
-  const changedItems = [];
-  const deletedIds = [];
-
-  for (const norm of normalizedList) {
-    const oldItem = prevById.get(norm.id);
-    const sameCore = oldItem &&
-      oldItem.skuDeskripsi === norm.skuDeskripsi &&
-      String(oldItem.skuVarian || '') === String(norm.skuVarian || '') &&
-      String(oldItem.status || '') === String(norm.status || '') &&
-      Number(oldItem.grossWeightGr || 0) === Number(norm.grossWeightGr || 0) &&
-      Number(oldItem.netWeightGr || 0) === Number(norm.netWeightGr || 0) &&
-      Number(oldItem.lengthCm || 0) === Number(norm.lengthCm || 0) &&
-      Number(oldItem.widthCm || 0) === Number(norm.widthCm || 0) &&
-      Number(oldItem.heightCm || 0) === Number(norm.heightCm || 0) &&
-      String(oldItem.skuRules || '') === String(norm.skuRules || '') &&
-      String(oldItem.deskripsiRules || '') === String(norm.deskripsiRules || '') &&
-      Number(oldItem.cbmM3 || 0) === Number(norm.cbmM3 || 0) &&
-      Number(oldItem.updatedAtMs || 0) === Number(norm.updatedAtMs || 0);
-    if (!sameCore || opts.forceFullOverwrite) {
-      changedItems.push({ ...norm, updatedAtMs: nowTs });
-    }
-  }
-  prevById.forEach((_, oldId) => {
-    if (!nextIds.has(oldId)) {
-      deletedIds.push(oldId);
-    }
-  });
-
-  const versionHash = computeMasterSkuVersionHash(normalizedList);
-  saveDb8LocalMeta({
-    updatedAtMs: nowTs,
-    totalSkus: normalizedList.length,
-    versionHash,
-    lastCheckedAtMs: nowTs
-  });
-  if (typeof localCloudMeta === 'object' && localCloudMeta) {
-    localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, nowTs);
-    if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
+  if (normalizedList.length === 0) {
+    return {
+      totalReceived: 0,
+      insertedCount: 0,
+      duplicateCount: 0,
+      invalidCount: 0,
+      failedCount: 0,
+      insertedItems: [],
+      duplicates: [],
+      invalid: [],
+      failed: []
+    };
   }
 
-  const writeRequests = [];
-  const payloadItems = (opts.forceFullOverwrite || prevList.length === 0) ? normalizedList : changedItems;
-  if (payloadItems.length > 0) {
-    writeRequests.push(
-      fetchNoCache(`${db8Url}/oxygen_bekasi/master_sku.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadItems),
-        timeoutMs: 60000
-      })
-    );
-  }
-  if (deletedIds.length > 0) {
-    deletedIds.forEach(delId => {
-      writeRequests.push(
-        fetchNoCache(`${db8Url}/oxygen_bekasi/master_sku/${encodeURIComponent(delId)}.json`, {
-          method: 'DELETE'
-        }).catch(() => null)
-      );
-    });
-  }
+  const CHUNK_SIZE = 500;
+  const aggregate = {
+    totalReceived: normalizedList.length,
+    insertedCount: 0,
+    duplicateCount: 0,
+    invalidCount: 0,
+    failedCount: 0,
+    insertedItems: [],
+    duplicates: [],
+    invalid: [],
+    failed: []
+  };
 
-  writeRequests.push(
-    fetchNoCache(`${db8Url}/oxygen_bekasi/meta_db8.json`, {
-      method: 'PATCH',
+  let latestServerUpdatedAt = 0;
+
+  for (let offset = 0; offset < normalizedList.length; offset += CHUNK_SIZE) {
+    const chunk = normalizedList.slice(offset, offset + CHUNK_SIZE);
+    const res = await fetchNoCache('/api/master-sku/batch', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        masterSkuUpdatedAt: nowTs,
-        updatedAtMs: nowTs,
-        totalSkus: normalizedList.length,
-        versionHash,
-        lastAction: actionLabel
-      })
-    }).catch(() => null)
-  );
+      body: JSON.stringify({ items: chunk, actionLabel: opts.actionLabel || 'BULK_UPLOAD' }),
+      timeoutMs: 60000
+    });
+    const payload = await parseMasterSkuApiResponse(res, 'Gagal mengunggah data Master SKU ke server MySQL');
+    const s = (payload && payload.summary) || {};
+    aggregate.insertedCount += Number(s.insertedCount) || 0;
+    aggregate.duplicateCount += Number(s.duplicateCount) || 0;
+    aggregate.invalidCount += Number(s.invalidCount) || 0;
+    aggregate.failedCount += Number(s.failedCount) || 0;
+    latestServerUpdatedAt = Math.max(latestServerUpdatedAt, Number(payload?.masterSkuUpdatedAt) || 0);
 
-  await Promise.all(writeRequests);
-
-  if (typeof updateCloudMeta === 'function') {
-    await updateCloudMeta({ masterSkuUpdatedAt: nowTs, lastAction: 'MASTER_SKU_UPDATE' }).catch(() => null);
+    if (Array.isArray(payload?.insertedItems)) {
+      aggregate.insertedItems.push(...payload.insertedItems);
+    }
+    if (Array.isArray(payload?.duplicates)) {
+      aggregate.duplicates.push(...payload.duplicates);
+    }
+    if (Array.isArray(payload?.invalid)) {
+      aggregate.invalid.push(...payload.invalid);
+    }
+    if (Array.isArray(payload?.failed)) {
+      aggregate.failed.push(...payload.failed);
+    }
   }
-  return true;
+
+  if (aggregate.insertedCount > 0) {
+    localStorage.removeItem('oxy_db8_cleared_v154');
+    syncMasterSkuMetaState(latestServerUpdatedAt, masterSkuRecords.length, '');
+  }
+
+  return aggregate;
 }
 
-async function upsertSingleMasterSkuToDB8(rawRecord) {
+async function upsertSingleMasterSkuToDB8(rawRecord, options = {}) {
   const norm = normalizeSingleMasterSkuRecord(rawRecord);
   if (!norm || !norm.kodeSku) {
     throw new Error('Kode SKU wajib diisi!');
@@ -562,148 +556,134 @@ async function upsertSingleMasterSkuToDB8(rawRecord) {
 
   const nowTs = Date.now();
   norm.updatedAtMs = nowTs;
-  norm.updatedBy = currentUser ? (currentUser.fullName || currentUser.username) : 'Sistem';
+  norm.updatedBy = (typeof currentUser === 'object' && currentUser)
+    ? (currentUser.fullName || currentUser.username || 'Sistem')
+    : 'Sistem';
+
+  const editId = String((options && options.editId) || '').trim();
+  const editKey = String((options && options.editKey) || '').trim();
+  const isUpdateMode = Boolean(editId);
+  const endpoint = isUpdateMode
+    ? `/api/master-sku/${encodeURIComponent(editId)}`
+    : '/api/master-sku';
+  const method = isUpdateMode ? 'PUT' : 'POST';
+
+  const res = await fetchNoCache(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(norm),
+    timeoutMs: 20000
+  });
+
+  if (res && res.status === 409) {
+    const dupPayload = await res.json().catch(() => null);
+    return {
+      record: norm,
+      isUpdated: false,
+      isReplaced: false,
+      duplicate: true,
+      message: (dupPayload && dupPayload.message) || 'Data duplikat: kombinasi Kode SKU, SKU Deskripsi, dan SKU Varian sudah terdaftar.'
+    };
+  }
+
+  const payload = await parseMasterSkuApiResponse(res, 'Gagal menyimpan Master SKU ke server MySQL');
+  const savedRecord = normalizeSingleMasterSkuRecord(
+    (payload && payload.data) || { ...norm, id: (payload && payload.id) || norm.id }
+  ) || { ...norm, id: (payload && payload.id) || norm.id };
 
   const currentList = Array.isArray(masterSkuRecords) ? masterSkuRecords.slice() : [];
-  const compKey = getMasterSkuCompositeKey(norm.kodeSku, norm.skuDeskripsi);
-  const existingIdx = currentList.findIndex(
-    x => getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi) === compKey
-  );
-  const isReplaced = existingIdx >= 0;
-
-  if (isReplaced) {
-    currentList[existingIdx] = norm;
+  if (isUpdateMode) {
+    const editIdx = currentList.findIndex(
+      x => (editId && String(x.id || '') === editId) ||
+           (editKey && getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi, x.skuVarian) === editKey)
+    );
+    if (editIdx >= 0) {
+      currentList[editIdx] = savedRecord;
+    } else {
+      currentList.push(savedRecord);
+    }
   } else {
-    currentList.push(norm);
+    currentList.push(savedRecord);
   }
 
   localStorage.removeItem('oxy_db8_cleared_v154');
   saveMasterSkuToLocalCache(currentList);
+
+  const serverUpdatedAt = Number(payload?.masterSkuUpdatedAt || savedRecord.updatedAtMs) || 0;
+  syncMasterSkuMetaState(serverUpdatedAt, masterSkuRecords.length, computeMasterSkuVersionHash(masterSkuRecords));
   renderMasterSkuSection();
 
-  const versionHash = computeMasterSkuVersionHash(masterSkuRecords);
-  saveDb8LocalMeta({ updatedAtMs: nowTs, totalSkus: masterSkuRecords.length, versionHash, lastCheckedAtMs: nowTs });
-  if (typeof localCloudMeta === 'object' && localCloudMeta) {
-    localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, nowTs);
-    if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
-  }
-
-  const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : {};
-  const hasMysql = typeof isMysqlMode !== 'undefined' && isMysqlMode;
-  const db8Url = cleanFirebaseUrl(
-    urls.db8 !== undefined
-      ? urls.db8
-      : (hasMysql ? '' : ((typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS ? DEFAULT_MULTI_DB_URLS.db8 : '') || ''))
-  );
-
-  if (db8Url || hasMysql) {
-    await Promise.all([
-      fetchNoCache(`${db8Url}/oxygen_bekasi/master_sku/${encodeURIComponent(norm.id)}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(norm)
-      }),
-      fetchNoCache(`${db8Url}/oxygen_bekasi/meta_db8.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          masterSkuUpdatedAt: nowTs,
-          updatedAtMs: nowTs,
-          totalSkus: masterSkuRecords.length,
-          versionHash,
-          lastAction: isReplaced ? 'REPLACE_SKU' : 'CREATE_SKU',
-          lastSku: norm.kodeSku
-        })
-      }).catch(() => null)
-    ]);
-
-    if (typeof updateCloudMeta === 'function') {
-      await updateCloudMeta({ masterSkuUpdatedAt: nowTs, lastAction: 'MASTER_SKU_UPDATE' }).catch(() => null);
-    }
-  }
-
-  return { record: norm, isReplaced };
+  return {
+    record: savedRecord,
+    isUpdated: isUpdateMode,
+    isReplaced: isUpdateMode,
+    duplicate: false
+  };
 }
 
-async function deleteMasterSkuFromDB8(kodeSku, skuDeskripsi = '') {
+async function deleteMasterSkuFromDB8(kodeSku, skuDeskripsi = '', skuVarian = '', skuId = '') {
   if (typeof canCurrentUserManageMasterSku === 'function' && !canCurrentUserManageMasterSku()) {
     alert('Akses Ditolak: Anda tidak memiliki izin mengelola Master SKU.');
     return false;
   }
   const cleanCode = String(kodeSku || '').trim().toUpperCase();
-  const cleanDesk = String(skuDeskripsi || '').trim().toUpperCase();
-  if (!cleanCode) return false;
+  const cleanId = String(skuId || '').trim();
+  if (!cleanCode && !cleanId) return false;
 
-  const targetKey = cleanDesk ? `${cleanCode}__${cleanDesk}` : '';
+  const hasExactMeta = Boolean(skuDeskripsi || skuVarian);
+  const targetKey = hasExactMeta ? getMasterSkuCompositeKey(cleanCode, skuDeskripsi, skuVarian) : '';
   const existing = (masterSkuRecords || []).find(x => {
-    const k = getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi);
-    return targetKey ? k === targetKey : String(x.kodeSku || '').trim().toUpperCase() === cleanCode;
+    if (cleanId && String(x.id || '').trim() === cleanId) return true;
+    if (targetKey) {
+      return getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi, x.skuVarian) === targetKey;
+    }
+    return String(x.kodeSku || '').trim().toUpperCase() === cleanCode;
   });
   if (!existing) return false;
 
   const confirmed = await showCustomConfirm({
     title: 'Hapus Master SKU',
-    message: `Yakin ingin menghapus SKU "${existing.kodeSku}" (${existing.skuDeskripsi || '-'}) dari Master SKU (DB 8)?`,
+    message: `Yakin ingin menghapus SKU "${existing.kodeSku}" (${existing.skuDeskripsi || '-'}${existing.skuVarian ? ` - ${existing.skuVarian}` : ''}) dari Master SKU MySQL?`,
     confirmText: 'Ya, Hapus SKU',
     cancelText: 'Batal',
     isDanger: true
   });
   if (!confirmed) return false;
 
-  const keyId = existing.id || sanitizeSkuFirebaseKey(existing.kodeSku, existing.skuDeskripsi);
+  const keyId = String(existing.id || existing.kodeSku || cleanId).trim();
+  let delPayload = null;
+  try {
+    const res = await fetchNoCache(`/api/master-sku/${encodeURIComponent(keyId)}`, {
+      method: 'DELETE',
+      timeoutMs: 20000
+    });
+    delPayload = await parseMasterSkuApiResponse(res, 'Gagal menghapus Master SKU di server MySQL');
+  } catch (err) {
+    alert('Gagal menghapus Master SKU: ' + (err.message || err));
+    return false;
+  }
+
   const nextList = (masterSkuRecords || []).filter(x => {
-    if (targetKey) {
-      return getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi) !== targetKey;
+    if (existing.id && String(x.id || '').trim() === String(existing.id).trim()) {
+      return false;
     }
-    return String(x.kodeSku || '').trim().toUpperCase() !== cleanCode;
+    return getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi, x.skuVarian) !==
+           getMasterSkuCompositeKey(existing.kodeSku, existing.skuDeskripsi, existing.skuVarian);
   });
   saveMasterSkuToLocalCache(nextList);
-  renderMasterSkuSection();
 
-  const nowTs = Date.now();
-  const versionHash = computeMasterSkuVersionHash(masterSkuRecords);
-  saveDb8LocalMeta({ updatedAtMs: nowTs, totalSkus: masterSkuRecords.length, versionHash, lastCheckedAtMs: nowTs });
-  if (typeof localCloudMeta === 'object' && localCloudMeta) {
-    localCloudMeta.masterSkuUpdatedAt = Math.max(Number(localCloudMeta.masterSkuUpdatedAt) || 0, nowTs);
-    if (typeof saveLocalCloudMeta === 'function') saveLocalCloudMeta();
-  }
-
-  const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : {};
-  const hasMysql = typeof isMysqlMode !== 'undefined' && isMysqlMode;
-  const db8Url = cleanFirebaseUrl(
-    urls.db8 !== undefined
-      ? urls.db8
-      : (hasMysql ? '' : ((typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS ? DEFAULT_MULTI_DB_URLS.db8 : '') || ''))
+  syncMasterSkuMetaState(
+    Number(delPayload?.masterSkuUpdatedAt) || 0,
+    masterSkuRecords.length,
+    computeMasterSkuVersionHash(masterSkuRecords)
   );
-
-  if (db8Url || hasMysql) {
-    await Promise.all([
-      fetchNoCache(`${db8Url}/oxygen_bekasi/master_sku/${encodeURIComponent(keyId)}.json`, {
-        method: 'DELETE'
-      }).catch(() => null),
-      fetchNoCache(`${db8Url}/oxygen_bekasi/meta_db8.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          masterSkuUpdatedAt: nowTs,
-          updatedAtMs: nowTs,
-          totalSkus: masterSkuRecords.length,
-          versionHash,
-          lastAction: 'DELETE_SKU',
-          lastSku: cleanCode
-        })
-      }).catch(() => null)
-    ]);
-    if (typeof updateCloudMeta === 'function') {
-      await updateCloudMeta({ masterSkuUpdatedAt: nowTs, lastAction: 'MASTER_SKU_DELETE' }).catch(() => null);
-    }
-  }
+  renderMasterSkuSection();
 
   if (typeof pushSystemNotification === 'function') {
     pushSystemNotification({
       type: 'DELETE_MASTER_SKU',
       title: 'Hapus Master SKU',
-      message: `SKU "${existing.kodeSku}" (${existing.skuDeskripsi || '-'}) dihapus dari Master SKU DB 8.`,
+      message: `SKU "${existing.kodeSku}" (${existing.skuDeskripsi || '-'}) dihapus dari Master SKU MySQL.`,
       icon: 'fa-box-open',
       badgeClass: 'bg-rose-100 text-rose-800'
     });
@@ -891,6 +871,8 @@ function renderMasterSkuSection() {
     const cbmVal = Number(item.cbmM3) || 0;
     const safeSkuAttr = skuEscapeJsAttr(item.kodeSku || '');
     const safeDeskAttr = skuEscapeJsAttr(item.skuDeskripsi || '');
+    const safeVarAttr = skuEscapeJsAttr(item.skuVarian || '');
+    const safeIdAttr = skuEscapeJsAttr(item.id || '');
 
     return `
       <tr class="hover:bg-sky-50/50 transition border-b border-slate-100 last:border-b-0 text-[11px]">
@@ -939,12 +921,12 @@ function renderMasterSkuSection() {
         </td>
         <td class="py-2 px-2 text-center whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
-            <button type="button" onclick="openMasterSkuFormModal('${safeSkuAttr}', '${safeDeskAttr}')"
+            <button type="button" onclick="openMasterSkuFormModal('${safeSkuAttr}', '${safeDeskAttr}', '${safeVarAttr}', '${safeIdAttr}')"
               class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0077d8] border border-sky-200 font-bold text-[11px] transition cursor-pointer"
               title="Edit SKU ${skuEscapeHtml(item.kodeSku)}">
               <i class="fa-solid fa-pen-to-square"></i>
             </button>
-            <button type="button" onclick="deleteMasterSkuFromDB8('${safeSkuAttr}', '${safeDeskAttr}')"
+            <button type="button" onclick="deleteMasterSkuFromDB8('${safeSkuAttr}', '${safeDeskAttr}', '${safeVarAttr}', '${safeIdAttr}')"
               class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[11px] transition cursor-pointer"
               title="Hapus SKU ${skuEscapeHtml(item.kodeSku)}">
               <i class="fa-solid fa-trash-can"></i>
@@ -959,24 +941,33 @@ function renderMasterSkuSection() {
 // ============================================================================
 // FORM MODAL INPUT / EDIT MANUAL MASTER SKU & KALKULATOR CBM (m³)
 // ============================================================================
-function openMasterSkuFormModal(editKodeSku = '', editDeskripsi = '') {
+function openMasterSkuFormModal(editKodeSku = '', editDeskripsi = '', editVarian = '', editId = '') {
   const modal = getEl('masterSkuFormModal');
   const form = getEl('formMasterSkuManual');
   if (!modal || !form) return;
 
   form.reset();
+  const cleanTargetId = String(editId || '').trim();
   const cleanTargetSku = String(editKodeSku || '').trim().toUpperCase();
   const cleanTargetDesk = String(editDeskripsi || '').trim().toLowerCase();
-  const existing = cleanTargetSku
+  const cleanTargetVar = String(editVarian || '').trim().toLowerCase();
+  const hasVarianArg = arguments.length >= 3;
+
+  const existing = (cleanTargetId || cleanTargetSku)
     ? (masterSkuRecords || []).find(x => {
+        if (cleanTargetId && String(x.id || '').trim() === cleanTargetId) return true;
         const matchSku = String(x.kodeSku || '').trim().toUpperCase() === cleanTargetSku;
         if (!matchSku) return false;
-        if (!cleanTargetDesk) return true;
-        return String(x.skuDeskripsi || '').trim().toLowerCase() === cleanTargetDesk;
+        if (cleanTargetDesk && String(x.skuDeskripsi || '').trim().toLowerCase() !== cleanTargetDesk) return false;
+        if (hasVarianArg && String(x.skuVarian || '').trim().toLowerCase() !== cleanTargetVar) return false;
+        return true;
       })
     : null;
 
-  masterSkuEditOriginalKey = existing ? getMasterSkuCompositeKey(existing.kodeSku, existing.skuDeskripsi) : '';
+  masterSkuEditOriginalId = existing ? String(existing.id || existing.kodeSku || '').trim() : '';
+  masterSkuEditOriginalKey = existing
+    ? getMasterSkuCompositeKey(existing.kodeSku, existing.skuDeskripsi, existing.skuVarian)
+    : '';
 
   const titleEl = getEl('masterSkuModalTitle');
   const subtitleEl = getEl('masterSkuModalSubtitle');
@@ -984,8 +975,8 @@ function openMasterSkuFormModal(editKodeSku = '', editDeskripsi = '') {
 
   if (existing) {
     if (titleEl) titleEl.textContent = `Edit / Update Master SKU: ${existing.kodeSku}`;
-    if (subtitleEl) subtitleEl.textContent = 'Perubahan akan langsung memperbarui data SKU di DB 8 Cloud.';
-    if (badgeEl) badgeEl.classList.remove('hidden');
+    if (subtitleEl) subtitleEl.textContent = 'Perubahan akan langsung memperbarui baris SKU ini di database MySQL.';
+    if (badgeEl) badgeEl.classList.add('hidden');
 
     getEl('inputSkuKode').value = existing.kodeSku || '';
     getEl('inputSkuDeskripsi').value = existing.skuDeskripsi || '';
@@ -1001,7 +992,7 @@ function openMasterSkuFormModal(editKodeSku = '', editDeskripsi = '') {
     getEl('inputSkuCbmPreview').value = formatCbmDisplay(existing.cbmM3);
   } else {
     if (titleEl) titleEl.textContent = 'Input Manual Master SKU Baru';
-    if (subtitleEl) subtitleEl.textContent = 'Jika Kode SKU dan Deskripsi sudah ada di database, sistem otomatis me-replace data lama dengan data baru ini.';
+    if (subtitleEl) subtitleEl.textContent = 'Data baru disimpan ke MySQL. Jika Kode SKU, SKU Deskripsi, dan SKU Varian sama persis dengan data eksisting, data duplikat difilter tanpa menimpa data lama.';
     if (badgeEl) badgeEl.classList.add('hidden');
 
     getEl('inputSkuStatus').value = 'Active';
@@ -1024,6 +1015,8 @@ function openMasterSkuFormModal(editKodeSku = '', editDeskripsi = '') {
 }
 
 function closeMasterSkuFormModal() {
+  masterSkuEditOriginalId = '';
+  masterSkuEditOriginalKey = '';
   const modal = getEl('masterSkuFormModal');
   if (modal) {
     modal.classList.add('hidden');
@@ -1034,14 +1027,23 @@ function closeMasterSkuFormModal() {
 function handleSkuKodeLiveCheck() {
   const codeEl = getEl('inputSkuKode');
   const deskEl = getEl('inputSkuDeskripsi');
+  const varEl = getEl('inputSkuVarian');
   const badgeEl = getEl('masterSkuReplaceNoticeBadge');
   if (!codeEl || !badgeEl) return;
   const cleanCode = String(codeEl.value || '').trim().toUpperCase();
-  const cleanDesk = String(deskEl ? deskEl.value : '').trim().toLowerCase();
-  const exists = cleanCode && cleanDesk && (masterSkuRecords || []).some(
-    x => String(x.kodeSku || '').trim().toUpperCase() === cleanCode &&
-         String(x.skuDeskripsi || '').trim().toLowerCase() === cleanDesk
-  );
+  const cleanDesk = String(deskEl ? deskEl.value : '').trim().toUpperCase();
+  const cleanVar = String(varEl ? varEl.value : '').trim().toUpperCase();
+  if (!cleanCode || !cleanDesk) {
+    badgeEl.classList.add('hidden');
+    return;
+  }
+  const targetKey = getMasterSkuCompositeKey(cleanCode, cleanDesk, cleanVar);
+  const exists = (masterSkuRecords || []).some(x => {
+    if (masterSkuEditOriginalId && String(x.id || '').trim() === masterSkuEditOriginalId) {
+      return false;
+    }
+    return getMasterSkuCompositeKey(x.kodeSku, x.skuDeskripsi, x.skuVarian) === targetKey;
+  });
   badgeEl.classList.toggle('hidden', !exists);
 }
 
@@ -1100,44 +1102,70 @@ async function handleMasterSkuFormSubmit(e) {
   }
 
   try {
-    const { record, isReplaced } = await upsertSingleMasterSkuToDB8({
-      kodeSku,
-      skuDeskripsi,
-      skuVarian,
-      status,
-      grossWeightGr,
-      netWeightGr,
-      lengthCm,
-      widthCm,
-      heightCm,
-      skuRules,
-      deskripsiRules,
-      cbmM3
-    });
+    const result = await upsertSingleMasterSkuToDB8(
+      {
+        kodeSku,
+        skuDeskripsi,
+        skuVarian,
+        status,
+        grossWeightGr,
+        netWeightGr,
+        lengthCm,
+        widthCm,
+        heightCm,
+        skuRules,
+        deskripsiRules,
+        cbmM3
+      },
+      { editId: masterSkuEditOriginalId, editKey: masterSkuEditOriginalKey }
+    );
 
+    if (result && result.duplicate) {
+      if (typeof showInteractiveActionNotification === 'function') {
+        showInteractiveActionNotification({
+          title: 'Data Duplikat Difilter',
+          subtitle: result.message || 'Kombinasi Kode SKU, SKU Deskripsi, dan SKU Varian sudah terdaftar di MySQL. Data lama tidak ditimpa.',
+          badgeText: 'DUPLICATE SKIPPED',
+          theme: 'amber',
+          icon: 'fa-filter',
+          details: [
+            { label: 'Kode SKU', value: kodeSku },
+            { label: 'SKU Varian', value: skuVarian || '-' },
+            { label: 'SKU Deskripsi', value: skuDeskripsi, fullWidth: true }
+          ],
+          autoCloseMs: 4500
+        });
+      } else {
+        alert(result.message || 'Data duplikat difilter: kombinasi Kode SKU, SKU Deskripsi, dan SKU Varian sudah terdaftar.');
+      }
+      return;
+    }
+
+    const { record, isUpdated } = result;
     closeMasterSkuFormModal();
 
     if (typeof pushSystemNotification === 'function') {
       pushSystemNotification({
-        type: isReplaced ? 'REPLACE_MASTER_SKU' : 'CREATE_MASTER_SKU',
-        title: isReplaced ? 'Replace / Update Master SKU' : 'Input Master SKU Baru',
-        message: `SKU "${record.kodeSku}" (${record.skuDeskripsi}) ${isReplaced ? 'berhasil di-replace/diperbarui' : 'berhasil ditambahkan'} ke DB 8 (CBM: ${formatCbmDisplay(record.cbmM3)} m³).`,
+        type: isUpdated ? 'UPDATE_MASTER_SKU' : 'CREATE_MASTER_SKU',
+        title: isUpdated ? 'Perbarui Master SKU' : 'Input Master SKU Baru',
+        message: `SKU "${record.kodeSku}" (${record.skuDeskripsi}) ${isUpdated ? 'berhasil diperbarui' : 'berhasil disimpan'} ke MySQL (CBM: ${formatCbmDisplay(record.cbmM3)} m³).`,
         icon: 'fa-boxes-packing',
-        badgeClass: isReplaced ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+        badgeClass: isUpdated ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
       });
     }
 
     if (typeof showInteractiveActionNotification === 'function') {
       showInteractiveActionNotification({
-        title: isReplaced ? 'Master SKU Berhasil Di-Replace!' : 'Master SKU Baru Berhasil Disimpan!',
-        subtitle: isReplaced
-          ? `Kode SKU "${record.kodeSku}" sudah ada sebelumnya dan telah digantikan (replace) dengan data terbaru.`
-          : `Kode SKU "${record.kodeSku}" telah ditambahkan ke katalog aktif gudang (DB 8).`,
-        badgeText: isReplaced ? 'DUPLICATE REPLACED (DB 8)' : 'NEW MASTER SKU (DB 8)',
-        theme: isReplaced ? 'amber' : 'emerald',
+        title: isUpdated ? 'Master SKU Berhasil Diperbarui!' : 'Master SKU Baru Tersimpan ke MySQL!',
+        subtitle: isUpdated
+          ? `Perubahan pada SKU "${record.kodeSku}" telah disimpan permanen di database MySQL.`
+          : `SKU "${record.kodeSku}" telah disimpan permanen ke database MySQL.`,
+        badgeText: isUpdated ? 'MASTER SKU UPDATED' : 'NEW MASTER SKU SAVED',
+        theme: isUpdated ? 'sky' : 'emerald',
         icon: 'fa-boxes-packing',
         details: [
           { label: 'Kode SKU', value: record.kodeSku },
+          { label: 'SKU Varian', value: record.skuVarian || '-' },
           { label: 'Status & Rules', value: `${record.status} • ${record.skuRules}` },
           { label: 'SKU Deskripsi', value: record.skuDeskripsi, fullWidth: true },
           { label: 'Dimensi (P×L×T)', value: `${record.lengthCm} × ${record.widthCm} × ${record.heightCm} cm` },
@@ -1287,78 +1315,87 @@ async function handleMasterSkuExcelUpload(event) {
         return;
       }
 
-      const existingMap = new Map();
-      (masterSkuRecords || []).forEach(item => {
-        if (item && item.kodeSku) {
-          const compKey = getMasterSkuCompositeKey(item.kodeSku, item.skuDeskripsi);
-          existingMap.set(compKey, item);
-        }
-      });
-
-      let newCount = 0;
-      let replacedCount = 0;
-      let skippedCount = 0;
-      const seenInFile = new Set();
-      const actorName = currentUser ? (currentUser.fullName || currentUser.username) : 'Sistem';
+      const validParsedRows = [];
+      let emptyRowCount = 0;
+      const actorName = (typeof currentUser === 'object' && currentUser)
+        ? (currentUser.fullName || currentUser.username || 'Sistem')
+        : 'Sistem';
       const nowTs = Date.now();
 
       rows.forEach(rawRow => {
         const norm = normalizeSingleMasterSkuRecord(rawRow);
         if (!norm || !norm.kodeSku) {
-          skippedCount++;
+          emptyRowCount++;
           return;
         }
         norm.updatedAtMs = nowTs;
         norm.updatedBy = actorName;
-
-        const compKey = getMasterSkuCompositeKey(norm.kodeSku, norm.skuDeskripsi);
-        if (existingMap.has(compKey) || seenInFile.has(compKey)) {
-          replacedCount++;
-        } else {
-          newCount++;
-        }
-        seenInFile.add(compKey);
-        existingMap.set(compKey, norm);
+        validParsedRows.push(norm);
       });
 
-      const mergedList = Array.from(existingMap.values());
-      localStorage.removeItem('oxy_db8_cleared_v154');
-      saveMasterSkuToLocalCache(mergedList);
-      renderMasterSkuSection();
       if (inputEl) inputEl.value = '';
 
-      await pushBulkMasterSkuToDB8(masterSkuRecords, 'EXCEL_UPLOAD');
+      if (validParsedRows.length === 0) {
+        alert('Tidak ada baris data SKU yang valid (Kode SKU kosong pada seluruh baris).');
+        return;
+      }
+
+      if (typeof showCustomToast === 'function') {
+        showCustomToast(`Mengunggah ${validParsedRows.length.toLocaleString('id-ID')} baris SKU ke MySQL...`, true);
+      }
+
+      const uploadSummary = await pushBulkMasterSkuToDB8(validParsedRows, 'EXCEL_UPLOAD');
+      await loadMasterSkuFromDB8(true);
+
+      const totalSkippedInvalid = emptyRowCount + (uploadSummary.invalidCount || 0);
+      const insertedCount = uploadSummary.insertedCount || 0;
+      const duplicateCount = uploadSummary.duplicateCount || 0;
+      const failedCount = uploadSummary.failedCount || 0;
+      const sampleDupCodes = (uploadSummary.duplicates || [])
+        .slice(0, 5)
+        .map(d => `${d.kodeSku}${d.skuVarian ? ` (${d.skuVarian})` : ''}`)
+        .join(', ');
 
       if (typeof pushSystemNotification === 'function') {
         pushSystemNotification({
           type: 'UPLOAD_MASTER_SKU',
-          title: 'Upload Excel Master SKU (DB 8)',
-          message: `Upload "${file.name}" selesai: ${newCount} SKU baru ditambahkan, ${replacedCount} SKU duplikat di-replace (Total: ${masterSkuRecords.length} SKU).`,
+          title: 'Upload Excel Master SKU (MySQL)',
+          message: `Upload "${file.name}" selesai: ${insertedCount} SKU baru masuk, ${duplicateCount} duplikat difilter (Total: ${masterSkuRecords.length} SKU).`,
           icon: 'fa-file-arrow-up',
-          badgeClass: 'bg-emerald-100 text-emerald-800'
+          badgeClass: insertedCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
         });
       }
 
       if (typeof showInteractiveActionNotification === 'function') {
+        const details = [
+          { label: 'Nama File', value: file.name, fullWidth: true },
+          { label: 'SKU Baru Masuk MySQL', value: `${insertedCount.toLocaleString('id-ID')} SKU` },
+          { label: 'Duplikat Difilter/Dilewati', value: `${duplicateCount.toLocaleString('id-ID')} SKU` },
+          { label: 'Baris Kosong / Tidak Valid', value: `${totalSkippedInvalid.toLocaleString('id-ID')} Baris` },
+          { label: 'Total Master SKU di MySQL', value: `${masterSkuRecords.length.toLocaleString('id-ID')} SKU` }
+        ];
+        if (failedCount > 0) {
+          details.push({ label: 'Baris Gagal Simpan', value: `${failedCount.toLocaleString('id-ID')} Baris` });
+        }
+        if (sampleDupCodes) {
+          details.push({ label: 'Contoh Duplikat Dilewati', value: sampleDupCodes, fullWidth: true });
+        }
         showInteractiveActionNotification({
-          title: 'Upload Master SKU Selesai!',
-          subtitle: 'Data SKU dari file Excel/CSV berhasil diproses, dikalkulasi CBM (m³), dan disinkronkan ke DB 8.',
-          badgeText: 'DB 8 MASTER SKU SYNCED',
-          theme: 'emerald',
+          title: insertedCount > 0 ? 'Upload Master SKU Selesai!' : 'Upload Selesai (Semua Duplikat Difilter)',
+          subtitle: insertedCount > 0
+            ? 'Seluruh SKU baru non-duplikat telah tersimpan permanen di MySQL, sedangkan data duplikat difilter.'
+            : 'Tidak ada SKU baru yang ditambahkan karena seluruh baris valid sudah terdaftar di database.',
+          badgeText: failedCount > 0 ? 'PARTIAL IMPORT WARNING' : 'MYSQL MASTER SKU SYNCED',
+          theme: failedCount > 0 || insertedCount === 0 ? 'amber' : 'emerald',
           icon: 'fa-file-circle-check',
-          details: [
-            { label: 'Nama File', value: file.name, fullWidth: true },
-            { label: 'SKU Baru Ditambahkan', value: `${newCount.toLocaleString('id-ID')} SKU` },
-            { label: 'SKU Duplikat (Di-Replace)', value: `${replacedCount.toLocaleString('id-ID')} SKU` },
-            { label: 'Baris Kosong / Dilewati', value: `${skippedCount.toLocaleString('id-ID')} Baris` },
-            { label: 'Total Master SKU Aktif', value: `${masterSkuRecords.length.toLocaleString('id-ID')} SKU` }
-          ],
-          autoCloseMs: 5000
+          details,
+          autoCloseMs: 6000
         });
       }
     } catch (err) {
       console.error('Upload Master SKU error:', err);
-      alert('Gagal memproses file Excel Master SKU. Pastikan format sesuai Template Excel.');
+      await loadMasterSkuFromDB8(true).catch(() => null);
+      alert('Gagal mengunggah Master SKU ke MySQL: ' + (err.message || 'Pastikan sesi login masih aktif dan format sesuai Template Excel.'));
       if (inputEl) inputEl.value = '';
     }
   };

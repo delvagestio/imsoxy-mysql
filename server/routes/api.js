@@ -106,6 +106,7 @@ router.delete('/po-templates/:id', poCtrl.deletePoTemplate);
 router.get('/master-sku', skuCtrl.getAllSku);
 router.get('/master-sku/:id', skuCtrl.getSingleSku);
 router.post('/master-sku', skuCtrl.saveSku);
+router.put('/master-sku/:id', skuCtrl.updateSku);
 router.post('/master-sku/batch', skuCtrl.batchSaveSku);
 router.delete('/master-sku/:id', skuCtrl.deleteSku);
 
