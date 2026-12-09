@@ -2189,12 +2189,12 @@ async function openPhotoModal(recordId) {
     const gateOutOrTolakTitle = isTolak ? '2. Foto Armada Ditolak' : '2. Foto Armada Keluar';
 
     const slots = [
-      { title: '1. Foto Armada Masuk', img: r.fotoMasuk, meta: 'Waktu: ' + (r.waktuMasuk || '-') + ' • Oleh: ' + (r.securityMasuk || '-') },
-      { title: gateOutOrTolakTitle, img: r.fotoKeluar, meta: 'Waktu: ' + (r.waktuKeluar || '-') + ' • Oleh: ' + (r.securityKeluar || '-') },
-      { title: '3. Foto Start Unloading', img: r.fotoStartUnloading, meta: 'Waktu: ' + (r.waktuStartUnloading || '-') + ' • QC: ' + (r.qcOfficer || '-') },
-      { title: '4. Foto Finish Unloading', img: r.fotoFinishUnloading, meta: 'Waktu: ' + (r.waktuFinishUnloading || '-') + ' • QC: ' + (r.qcOfficer || '-') },
-      { title: '5. Foto Total Barang / Pallet', img: r.fotoBarangUnloading, meta: 'Koli: ' + (r.totalKoli || '-') + ' • Palet: ' + (r.totalPalet || '-') },
-      { title: '6. Foto SJ / PO / DO', img: r.fotoDokumenUnloading, meta: (r.waktuUploadSj ? 'Waktu: ' + r.waktuUploadSj + ' • ' : '') + 'Pcs: ' + (r.totalPcs || '-') + ' • Admin: ' + (r.adminSjOfficer || '-') }
+      { field: 'fotoMasuk', group: 'gate', title: '1. Foto Armada Masuk', img: r.fotoMasuk, meta: 'Waktu: ' + (r.waktuMasuk || '-') + ' • Oleh: ' + (r.securityMasuk || '-') },
+      { field: 'fotoKeluar', group: 'gate', title: gateOutOrTolakTitle, img: r.fotoKeluar, meta: 'Waktu: ' + (r.waktuKeluar || '-') + ' • Oleh: ' + (r.securityKeluar || '-') },
+      { field: 'fotoStartUnloading', group: 'unloading', title: '3. Foto Start Unloading', img: r.fotoStartUnloading, meta: 'Waktu: ' + (r.waktuStartUnloading || '-') + ' • QC: ' + (r.qcOfficer || '-') },
+      { field: 'fotoFinishUnloading', group: 'unloading', title: '4. Foto Finish Unloading', img: r.fotoFinishUnloading, meta: 'Waktu: ' + (r.waktuFinishUnloading || '-') + ' • QC: ' + (r.qcOfficer || '-') },
+      { field: 'fotoBarangUnloading', group: 'unloading', title: '5. Foto Total Barang / Pallet', img: r.fotoBarangUnloading, meta: 'Koli: ' + (r.totalKoli || '-') + ' • Palet: ' + (r.totalPalet || '-') },
+      { field: 'fotoDokumenUnloading', group: 'unloading', title: '6. Foto SJ / PO / DO', img: r.fotoDokumenUnloading, meta: (r.waktuUploadSj ? 'Waktu: ' + r.waktuUploadSj + ' • ' : '') + 'Pcs: ' + (r.totalPcs || '-') + ' • Admin: ' + (r.adminSjOfficer || '-') }
     ];
 
     const hasPdfSj = typeof hasRecordPdfSjDo === 'function' ? hasRecordPdfSjDo(r) : Boolean(r.pdfSjDoData || r.hasPdfSjDo || r.waktuUploadPdfSj);
@@ -2229,9 +2229,9 @@ async function openPhotoModal(recordId) {
     bodyEl.innerHTML = slots.map(s => (
       '<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-2">' +
         '<div class="text-xs font-extrabold text-[#1d236e] uppercase">' + s.title + '</div>' +
-        ((typeof isValidPhotoMediaValue === 'function' ? isValidPhotoMediaValue(s.img) : (s.img && (String(s.img).startsWith('data:image') || String(s.img).startsWith('/api/media/object') || String(s.img).startsWith('http://') || String(s.img).startsWith('https://'))))
+        ((typeof isFreshPhotoMediaValue === 'function' ? isFreshPhotoMediaValue(s.img) : (typeof isValidPhotoMediaValue === 'function' ? isValidPhotoMediaValue(s.img) : (s.img && (String(s.img).startsWith('data:image') || String(s.img).startsWith('/api/media/object') || String(s.img).startsWith('http://') || String(s.img).startsWith('https://')))))
           ? '<div class="rounded-xl overflow-hidden bg-slate-900 border border-slate-300 flex items-center justify-center h-52">' +
-              '<img src="' + s.img + '" alt="' + s.title + '" class="max-h-52 w-auto object-contain">' +
+              '<img src="' + s.img + '" alt="' + s.title + '" onerror="if(typeof recoverBrokenPhotoImg===\'function\')recoverBrokenPhotoImg(this,\'' + safeRecId + '\',\'' + s.field + '\',\'' + s.group + '\')" class="max-h-52 w-auto object-contain">' +
             '</div>'
           : '<div class="rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center h-52 text-xs text-slate-400">' +
               '<span><i class="fa-regular fa-image mr-1"></i>Belum ada foto</span>' +

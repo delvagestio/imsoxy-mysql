@@ -414,10 +414,74 @@ async function updateCloudMeta(patchObj) {
   }
 }
 
+const PRESIGNED_MEDIA_EXPIRY_BUFFER_SEC = 300;
+const PHOTO_SLOT_PRESENCE_MAP = [
+  ['fotoMasuk', 'hasFotoMasuk'],
+  ['fotoKeluar', 'hasFotoKeluar'],
+  ['fotoStartUnloading', 'hasFotoStart'],
+  ['fotoFinishUnloading', 'hasFotoFinish'],
+  ['fotoBarangUnloading', 'hasFotoBarang'],
+  ['fotoDokumenUnloading', 'hasFotoDokumen']
+];
+
 function isValidPhotoMediaValue(val) {
   if (!val) return false;
   const s = String(val).trim();
   return s.startsWith('data:image') || s.startsWith('/api/media/object') || s.startsWith('http://') || s.startsWith('https://');
+}
+
+function isPresignedMediaUrl(val) {
+  if (!val) return false;
+  const s = String(val).trim();
+  return (
+    s.startsWith('/api/media/object') ||
+    /^https?:\/\/[^/]+\/api\/media\/object/i.test(s) ||
+    s.includes('X-Amz-Expires=') ||
+    s.includes('op=get&expires=')
+  );
+}
+
+function isPresignedMediaUrlExpired(val, bufferSec = PRESIGNED_MEDIA_EXPIRY_BUFFER_SEC) {
+  if (!isPresignedMediaUrl(val)) return false;
+  try {
+    const u = new URL(String(val).trim(), 'http://localhost');
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expParam = u.searchParams.get('expires');
+    if (expParam !== null) {
+      const exp = parseInt(expParam, 10);
+      return !Number.isFinite(exp) || exp <= nowSec + bufferSec;
+    }
+    const amzDate = u.searchParams.get('X-Amz-Date');
+    const amzExp = u.searchParams.get('X-Amz-Expires');
+    if (amzDate && amzExp) {
+      const m = amzDate.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+      const ttl = parseInt(amzExp, 10);
+      if (!m || !Number.isFinite(ttl)) return true;
+      const startSec = Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000);
+      return startSec + ttl <= nowSec + bufferSec;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function isFreshPhotoMediaValue(val, bufferSec = PRESIGNED_MEDIA_EXPIRY_BUFFER_SEC) {
+  return isValidPhotoMediaValue(val) && !isPresignedMediaUrlExpired(val, bufferSec);
+}
+
+function stripEphemeralPresignedPhotoUrlsForStorage(record) {
+  if (!record || typeof record !== 'object') return record;
+  let clone = null;
+  for (const [photoField, hasField] of PHOTO_SLOT_PRESENCE_MAP) {
+    const val = record[photoField];
+    if (isPresignedMediaUrl(val)) {
+      if (!clone) clone = { ...record };
+      clone[photoField] = '';
+      clone[hasField] = true;
+    }
+  }
+  return clone || record;
 }
 
 function extractGateTextPayload(r) {
@@ -888,33 +952,37 @@ function mergeGateAndUnloadingRecord(gateObj, unlObj, existingLocal = null, fall
     ? u.pdfSjDoData
     : (base.pdfSjDoData || '');
 
-  // Foto Masuk & Keluar
-  const resolvedFotoMasuk = isValidPhotoMediaValue(g.fotoMasuk) ? g.fotoMasuk : (base.fotoMasuk || '');
-  const resolvedFotoKeluar = isValidPhotoMediaValue(g.fotoKeluar) ? g.fotoKeluar : (base.fotoKeluar || '');
+  // Foto Masuk & Keluar (abaikan presigned URL kedaluwarsa dari cache lokal, pertahankan flag hasFoto*)
+  const resolvedFotoMasuk = isFreshPhotoMediaValue(g.fotoMasuk)
+    ? g.fotoMasuk
+    : (isFreshPhotoMediaValue(base.fotoMasuk) ? base.fotoMasuk : '');
+  const resolvedFotoKeluar = isFreshPhotoMediaValue(g.fotoKeluar)
+    ? g.fotoKeluar
+    : (isFreshPhotoMediaValue(base.fotoKeluar) ? base.fotoKeluar : '');
 
-  // Foto-foto Unloading 1 - 4 (Pertahankan foto lokal jika remote tidak mengirim data:image / media URL)
-  const resolvedFotoStart = isValidPhotoMediaValue(u.fotoStartUnloading)
+  // Foto-foto Unloading 1 - 4 (Pertahankan foto lokal yang masih segar / data:image jika remote belum mengirim)
+  const resolvedFotoStart = isFreshPhotoMediaValue(u.fotoStartUnloading)
     ? u.fotoStartUnloading
-    : (base.fotoStartUnloading || g.fotoStartUnloading || '');
+    : (isFreshPhotoMediaValue(base.fotoStartUnloading) ? base.fotoStartUnloading : (isFreshPhotoMediaValue(g.fotoStartUnloading) ? g.fotoStartUnloading : ''));
 
-  const resolvedFotoFinish = isValidPhotoMediaValue(u.fotoFinishUnloading)
+  const resolvedFotoFinish = isFreshPhotoMediaValue(u.fotoFinishUnloading)
     ? u.fotoFinishUnloading
-    : (base.fotoFinishUnloading || g.fotoFinishUnloading || '');
+    : (isFreshPhotoMediaValue(base.fotoFinishUnloading) ? base.fotoFinishUnloading : (isFreshPhotoMediaValue(g.fotoFinishUnloading) ? g.fotoFinishUnloading : ''));
 
-  const resolvedFotoBarang = isValidPhotoMediaValue(u.fotoBarangUnloading)
+  const resolvedFotoBarang = isFreshPhotoMediaValue(u.fotoBarangUnloading)
     ? u.fotoBarangUnloading
-    : (base.fotoBarangUnloading || g.fotoBarangUnloading || '');
+    : (isFreshPhotoMediaValue(base.fotoBarangUnloading) ? base.fotoBarangUnloading : (isFreshPhotoMediaValue(g.fotoBarangUnloading) ? g.fotoBarangUnloading : ''));
 
-  const resolvedFotoDokumen = isValidPhotoMediaValue(u.fotoDokumenUnloading)
+  const resolvedFotoDokumen = isFreshPhotoMediaValue(u.fotoDokumenUnloading)
     ? u.fotoDokumenUnloading
-    : (base.fotoDokumenUnloading || g.fotoDokumenUnloading || '');
+    : (isFreshPhotoMediaValue(base.fotoDokumenUnloading) ? base.fotoDokumenUnloading : (isFreshPhotoMediaValue(g.fotoDokumenUnloading) ? g.fotoDokumenUnloading : ''));
 
-  const hasIn = Boolean(g.hasFotoMasuk || base.hasFotoMasuk || resolvedFotoMasuk);
-  const hasOut = Boolean(g.hasFotoKeluar || base.hasFotoKeluar || resolvedFotoKeluar);
-  const hasF1 = Boolean(u.hasFotoStart || base.hasFotoStart || resolvedFotoStart || u.waktuStartUnloading || base.waktuStartUnloading);
-  const hasF2 = Boolean(u.hasFotoFinish || base.hasFotoFinish || resolvedFotoFinish || u.waktuFinishUnloading || base.waktuFinishUnloading);
-  const hasF3 = Boolean(u.hasFotoBarang || base.hasFotoBarang || resolvedFotoBarang);
-  const hasF4 = Boolean(remoteHasSj || localHasSj || u.hasFotoDokumen || base.hasFotoDokumen || resolvedFotoDokumen || resolvedWaktuUploadSj);
+  const hasIn = Boolean(g.hasFotoMasuk || base.hasFotoMasuk || resolvedFotoMasuk || isValidPhotoMediaValue(base.fotoMasuk));
+  const hasOut = Boolean(g.hasFotoKeluar || base.hasFotoKeluar || resolvedFotoKeluar || isValidPhotoMediaValue(base.fotoKeluar));
+  const hasF1 = Boolean(u.hasFotoStart || base.hasFotoStart || resolvedFotoStart || isValidPhotoMediaValue(base.fotoStartUnloading) || u.waktuStartUnloading || base.waktuStartUnloading);
+  const hasF2 = Boolean(u.hasFotoFinish || base.hasFotoFinish || resolvedFotoFinish || isValidPhotoMediaValue(base.fotoFinishUnloading) || u.waktuFinishUnloading || base.waktuFinishUnloading);
+  const hasF3 = Boolean(u.hasFotoBarang || base.hasFotoBarang || resolvedFotoBarang || isValidPhotoMediaValue(base.fotoBarangUnloading));
+  const hasF4 = Boolean(remoteHasSj || localHasSj || u.hasFotoDokumen || base.hasFotoDokumen || resolvedFotoDokumen || isValidPhotoMediaValue(base.fotoDokumenUnloading) || resolvedWaktuUploadSj);
   const hasPdf = Boolean(remoteHasPdf || localHasPdf || resolvedPdfSjDoData || resolvedWaktuUploadPdfSj);
 
   // Evaluasi status unloading secara progresif (v1.5.5: Selesai Lengkap dicapai setelah Foto SJ + File PDF SJ/PO/DO terupload)
@@ -1786,11 +1854,14 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   if (!r) return null;
   const urls = getMultiDbUrls();
   let updated = false;
+  const forceRefresh = Boolean(options && options.forceRefresh === true);
 
   const needGatePhoto = options.gate !== false && (
-    (r.hasFotoMasuk && !r.fotoMasuk) ||
-    (r.hasFotoKeluar && !r.fotoKeluar) ||
-    (!r.fotoMasuk && r.waktuMasuk)
+    forceRefresh ||
+    (r.hasFotoMasuk && !isFreshPhotoMediaValue(r.fotoMasuk)) ||
+    (r.hasFotoKeluar && !isFreshPhotoMediaValue(r.fotoKeluar)) ||
+    (!isFreshPhotoMediaValue(r.fotoMasuk) && r.waktuMasuk) ||
+    (!isFreshPhotoMediaValue(r.fotoKeluar) && r.waktuKeluar)
   );
 
   if (needGatePhoto) {
@@ -1826,11 +1897,14 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   }
 
   const needUnlPhoto = options.unloading !== false && (
-    (r.hasFotoStart && !r.fotoStartUnloading) ||
-    (r.hasFotoFinish && !r.fotoFinishUnloading) ||
-    (r.hasFotoBarang && !r.fotoBarangUnloading) ||
-    (r.hasFotoDokumen && !r.fotoDokumenUnloading) ||
-    (!r.fotoStartUnloading && r.waktuStartUnloading)
+    forceRefresh ||
+    (r.hasFotoStart && !isFreshPhotoMediaValue(r.fotoStartUnloading)) ||
+    (r.hasFotoFinish && !isFreshPhotoMediaValue(r.fotoFinishUnloading)) ||
+    (r.hasFotoBarang && !isFreshPhotoMediaValue(r.fotoBarangUnloading)) ||
+    (r.hasFotoDokumen && !isFreshPhotoMediaValue(r.fotoDokumenUnloading)) ||
+    (!isFreshPhotoMediaValue(r.fotoStartUnloading) && r.waktuStartUnloading) ||
+    (!isFreshPhotoMediaValue(r.fotoFinishUnloading) && r.waktuFinishUnloading) ||
+    (!isFreshPhotoMediaValue(r.fotoDokumenUnloading) && r.waktuUploadSj)
   );
 
   if (needUnlPhoto) {
@@ -1906,9 +1980,34 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
   }
 
   if (updated) {
-    await upsertSingleLocalRecord(r, false);
+    // Tulis metadata yang aman tanpa reload IndexedDB agar presigned URL segar di memori tidak terhapus.
+    await putLocalRecordNoReload(r);
   }
   return r;
+}
+
+async function recoverBrokenPhotoImg(imgEl, recordId, slotField, photoGroup = 'both') {
+  if (!imgEl || !recordId || !slotField) return false;
+  if (imgEl.dataset && imgEl.dataset.photoRetried === '1') return false;
+  const currentSrc = (typeof imgEl.getAttribute === 'function' ? imgEl.getAttribute('src') : '') || imgEl.src || '';
+  if (!isPresignedMediaUrl(currentSrc)) return false;
+  if (imgEl.dataset) imgEl.dataset.photoRetried = '1';
+
+  try {
+    const refreshed = await ensureRecordPhotosLoaded(recordId, {
+      gate: photoGroup !== 'unloading',
+      unloading: photoGroup !== 'gate',
+      forceRefresh: true
+    });
+    const nextUrl = refreshed && refreshed[slotField];
+    if (isValidPhotoMediaValue(nextUrl) && nextUrl !== currentSrc) {
+      imgEl.src = nextUrl;
+      return true;
+    }
+  } catch (e) {
+    console.warn('Gagal memulihkan URL foto kedaluwarsa:', e);
+  }
+  return false;
 }
 
 // ============================================================================
@@ -3287,24 +3386,25 @@ function getLocalFallbackQueues() {
 
 async function putLocalRecordNoReload(record) {
   if (!record || !record.id) return;
+  const storable = stripEphemeralPresignedPhotoUrlsForStorage(record);
   if (!dbInstance) {
     const list = getLocalFallbackQueues();
-    const idx = list.findIndex(x => String(x.id) === String(record.id));
-    if (idx >= 0) list[idx] = record;
-    else list.unshift(record);
+    const idx = list.findIndex(x => String(x.id) === String(storable.id));
+    if (idx >= 0) list[idx] = storable;
+    else list.unshift(storable);
     safeSetItem('oxy_fallback_queues', JSON.stringify(list));
     return;
   }
   await new Promise((resolve) => {
     const tx = dbInstance.transaction(STORE_QUEUES, 'readwrite');
-    tx.objectStore(STORE_QUEUES).put(record);
+    tx.objectStore(STORE_QUEUES).put(storable);
     tx.oncomplete = () => resolve(true);
     tx.onerror = () => resolve(false);
   });
 }
 
 async function putLocalRecordsNoReload(records) {
-  const list = (records || []).filter(r => r && r.id);
+  const list = (records || []).filter(r => r && r.id).map(stripEphemeralPresignedPhotoUrlsForStorage);
   if (list.length === 0) return;
   if (!dbInstance) {
     const existing = getLocalFallbackQueues();
@@ -5321,6 +5421,11 @@ if (typeof window !== 'undefined') {
   window.detectMysqlBackend = detectMysqlBackend;
   window.isMysqlMode = () => isMysqlMode;
   window.isValidPhotoMediaValue = isValidPhotoMediaValue;
+  window.isPresignedMediaUrl = isPresignedMediaUrl;
+  window.isPresignedMediaUrlExpired = isPresignedMediaUrlExpired;
+  window.isFreshPhotoMediaValue = isFreshPhotoMediaValue;
+  window.stripEphemeralPresignedPhotoUrlsForStorage = stripEphemeralPresignedPhotoUrlsForStorage;
+  window.recoverBrokenPhotoImg = recoverBrokenPhotoImg;
   window.enqueueFailedUpload = enqueueFailedUpload;
   window.flushUploadRetryQueue = flushUploadRetryQueue;
   window.updateGateOnlineRetryBanner = updateGateOnlineRetryBanner;

@@ -871,7 +871,7 @@ async function openGateInOnlyPhotoModal(recordId) {
         <!-- Preview Foto Gate-In -->
         <div class="rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 relative flex items-center justify-center min-h-[240px] max-h-[380px]">
           ${hasPhoto
-            ? `<img id="gateInModalImgPreview" src="${oxyEscapeHtml(r.fotoMasuk)}" alt="Foto Gate-In ${oxyEscapeHtml(r.noPolisi)}" class="w-full h-full max-h-[376px] object-contain cursor-zoom-in" onclick="openFullscreenImage('${oxyEscapeJsAttr(r.id)}', 'masuk')" />`
+            ? `<img id="gateInModalImgPreview" src="${oxyEscapeHtml(r.fotoMasuk)}" alt="Foto Gate-In ${oxyEscapeHtml(r.noPolisi)}" onerror="if(typeof recoverBrokenPhotoImg==='function')recoverBrokenPhotoImg(this,'${oxyEscapeJsAttr(r.id)}','fotoMasuk','gate')" class="w-full h-full max-h-[376px] object-contain cursor-zoom-in" onclick="openFullscreenImage('${oxyEscapeJsAttr(r.id)}', 'masuk')" />`
             : `<div class="py-12 px-4 text-center text-slate-400 text-xs">
                 <i class="fa-regular fa-image text-3xl mb-2 block text-slate-500"></i>
                 Belum ada foto dokumentasi Gate-In untuk armada ini.
@@ -2185,15 +2185,27 @@ function renderUnloadingSlotPreview(slotNum, base64Data, timestampStr) {
   const box = getEl(`previewBoxUnl${slotNum}`);
   const img = getEl(`imgPreviewUnl${slotNum}`);
   const timeEl = getEl(`timeTextUnl${slotNum}`);
+  const slotFieldMap = {
+    1: 'fotoStartUnloading',
+    2: 'fotoFinishUnloading',
+    3: 'fotoBarangUnloading',
+    4: 'fotoDokumenUnloading'
+  };
+  const slotField = slotFieldMap[slotNum] || '';
 
   if (!box || !img) return;
   if (isRenderablePhoto(base64Data)) {
+    if (img.dataset) img.dataset.photoRetried = '';
+    img.onerror = (slotField && selectedUnloadingRecordId && typeof recoverBrokenPhotoImg === 'function')
+      ? () => recoverBrokenPhotoImg(img, selectedUnloadingRecordId, slotField, 'unloading')
+      : null;
     img.src = base64Data;
     img.style.cursor = 'zoom-in';
     img.onclick = () => openUnloadingPhotoPreviewModal(slotNum);
     box.classList.remove('hidden');
     if (timeEl) timeEl.textContent = `Timestamp: ${timestampStr || '-'}`;
   } else {
+    img.onerror = null;
     img.src = '';
     img.onclick = null;
     box.classList.add('hidden');

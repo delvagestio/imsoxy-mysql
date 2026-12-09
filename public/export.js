@@ -1093,16 +1093,24 @@ function drawOxygenHeaderBannerOnPdf(doc, outerX, topY, outerWidth, headerH, tit
   }
 }
 
-async function resolvePhotoDataUrlForPdf(imgSrc) {
+async function resolvePhotoDataUrlForPdf(imgSrc, retryFn = null) {
   if (!imgSrc) return null;
-  const src = String(imgSrc).trim();
+  let src = String(imgSrc).trim();
   if (!src) return null;
   if (src.startsWith('data:image')) return src;
   if (!src.startsWith('/api/media/object') && !src.startsWith('http://') && !src.startsWith('https://')) {
     return null;
   }
   try {
-    const res = await fetch(src, { credentials: 'include' });
+    let res = await fetch(src, { credentials: 'include' });
+    if (res.status === 403 && src.includes('/api/media/object') && typeof retryFn === 'function') {
+      const freshSrc = await retryFn();
+      if (freshSrc && String(freshSrc).trim() && String(freshSrc).trim() !== src) {
+        src = String(freshSrc).trim();
+        if (src.startsWith('data:image')) return src;
+        res = await fetch(src, { credentials: 'include' });
+      }
+    }
     if (!res.ok) return null;
     const blob = await res.blob();
     return await new Promise((resolve) => {
@@ -1261,29 +1269,47 @@ async function generateInboundPdfReport(recordId, noPolisi, noAntrian, tanggal) 
 
   const photoSlots = [
     {
+      field: 'fotoStartUnloading',
       title: 'Dokumentasi Start Unloading',
       img: r.fotoStartUnloading,
       caption: `Timestamp: ${stripWib(r.waktuStartUnloading)}`
     },
     {
+      field: 'fotoFinishUnloading',
       title: 'Dokumentasi Finish Unloading (Armada Kosong)',
       img: r.fotoFinishUnloading,
       caption: `Timestamp: ${stripWib(r.waktuFinishUnloading)}`
     },
     {
+      field: 'fotoBarangUnloading',
       title: 'Dokumentasi Barang / Total Koli / Palet',
       img: r.fotoBarangUnloading,
       caption: `Brand: ${r.namaBrand || '-'} | Koli: ${formatMetricVal(r.totalKoli)} | Palet: ${formatMetricVal(r.totalPalet)}`
     },
     {
+      field: 'fotoDokumenUnloading',
       title: 'Dokumentasi Surat Jalan / PO / DO',
       img: r.fotoDokumenUnloading,
       caption: `QC: ${r.qcOfficer || '-'} | Admin: ${r.adminSjOfficer || '-'}`
     }
   ];
 
+  let pdfRefreshPromise = null;
+  const refreshRecordPhotosOnce = async () => {
+    if (!pdfRefreshPromise && typeof ensureRecordPhotosLoaded === 'function') {
+      pdfRefreshPromise = ensureRecordPhotosLoaded(r.id, { gate: true, unloading: true, forceRefresh: true })
+        .catch(() => r);
+    }
+    return (await pdfRefreshPromise) || r;
+  };
+
   const resolvedPhotos = await Promise.all(
-    photoSlots.map((slot) => resolvePhotoDataUrlForPdf(slot.img))
+    photoSlots.map((slot) =>
+      resolvePhotoDataUrlForPdf(slot.img, async () => {
+        const refreshed = await refreshRecordPhotosOnce();
+        return refreshed ? refreshed[slot.field] : null;
+      })
+    )
   );
   photoSlots.forEach((slot, idx) => {
     slot.resolvedDataUrl = resolvedPhotos[idx];

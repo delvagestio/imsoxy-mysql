@@ -65,7 +65,7 @@ Whether you are an operations manager, warehouse supervisor, or developer onboar
 
 4. **Unloading, QC & Presigned Object Storage**
    - Tracks unloading progress (`inbound_unloading`), QC checks, and multi-photo/PDF uploads (`inbound_photos_gate`, `inbound_photos_unloading`, `inbound_pdf_documents`).
-   - Stores binary assets in `media_objects` backed by either local disk (`storage/objects`) or any **S3 / MinIO**-compatible endpoint (`server/services/objectStorage.js`) using HMAC-signed upload/download URLs (`/api/media/presign-put`, `/commit`, `/presign-get`).
+   - Stores binary assets in `media_objects` backed by either local disk (`storage/objects`) or any **S3 / MinIO**-compatible endpoint (`server/services/objectStorage.js`) using HMAC-signed upload/download URLs (`/api/media/presign-put`, `/commit`, `/presign-get`), with client-side expiry checks, IndexedDB presigned-URL sanitization, and automatic one-shot image/PDF recovery when signed URLs expire.
 
 5. **Berita Acara (BA) & Formal PDF Export**
    - Links discrepancy reports (`ba_documents`) to affected vehicles (`ba_document_armada`) and SKU line items (`ba_document_lines`) comparing *Surat Jalan* quantities against physical counts.
@@ -302,7 +302,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | `npm run db:backfill-media` | Backfill legacy base64 photos into `media_objects` |
 | `npm run db:sync` | Sync operational records from Firebase RTDB to MySQL |
 | `npm run db:clean` | Scan and remove QA/test artifacts from the database |
-| `npm run test:unit` | Run 67 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
+| `npm run test:unit` | Run 71 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
 | `npm test` | Run 7 QA, DB 11, 1,000+ UAT scenario, SQL, and mobile UI/schedule/modal suites |
 | `npm run test:ci` | Run `test:unit` followed by `npm test` (no live MySQL required) |
 | `npm run ci` | Run the complete local CI check: `lint` -> `typecheck` -> `test:ci` -> `build` |
