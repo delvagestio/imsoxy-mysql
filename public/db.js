@@ -83,7 +83,27 @@ function cleanFirebaseUrl(url) {
   return String(url || '').trim().replace(/\/+$/, '');
 }
 
+function getOriginFallbackUrl() {
+  return (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+    ? window.location.origin
+    : '';
+}
+
+function sanitizeDbBaseUrl(url, fallback = '') {
+  const cleaned = cleanFirebaseUrl(url);
+  if (!cleaned || /firebasedatabase\.app/i.test(cleaned)) return cleanFirebaseUrl(fallback);
+  return cleaned;
+}
+
 function getMultiDbUrls() {
+  const origin = getOriginFallbackUrl();
+  if (isMysqlMode && typeof window !== 'undefined' && window.location) {
+    return {
+      db1: origin, db2: origin, db3: origin, db4: origin, db5: origin,
+      db6: origin, db7: origin, db8: origin, db9: origin, db10: origin, db11: origin, db12: origin
+    };
+  }
+
   let saved = {};
   try {
     saved = JSON.parse(localStorage.getItem(MULTI_DB_CONFIG_STORAGE_KEY) || '{}') || {};
@@ -91,26 +111,18 @@ function getMultiDbUrls() {
     saved = {};
   }
   const def = (typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS) ? DEFAULT_MULTI_DB_URLS : {};
-  const db1 = cleanFirebaseUrl(def.db1 || saved.db1 || "https://ims-oxy-db1-gate-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db2 = cleanFirebaseUrl(def.db2 || saved.db2 || "https://ims-oxy-db2-auth-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db3 = cleanFirebaseUrl(def.db3 || saved.db3 || "https://ims-oxy-db3-unloading-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db4 = cleanFirebaseUrl(def.db4 || saved.db4 || "https://ims-oxy-db4-fotogate-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db5 = cleanFirebaseUrl(def.db5 || saved.db5 || "https://ims-oxy-db5-fotobongkar-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db6 = cleanFirebaseUrl(def.db6 || saved.db6 || "https://ims-oxy-db6-inbdtl-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db7 = cleanFirebaseUrl(def.db7 || saved.db7 || "https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db8 = cleanFirebaseUrl(def.db8 || saved.db8 || "https://ims-oxy-db8-mastersku-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db9 = cleanFirebaseUrl(def.db9 || saved.db9 || "https://ims-oxy-db9-scheduleinb-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db10 = cleanFirebaseUrl(def.db10 || saved.db10 || "https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db11 = cleanFirebaseUrl(def.db11 || saved.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
-  const db12 = cleanFirebaseUrl(def.db12 || saved.db12 || "https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app");
-
-  if (isMysqlMode && typeof window !== 'undefined' && window.location) {
-    const origin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
-    return {
-      db1: origin, db2: origin, db3: origin, db4: origin, db5: origin,
-      db6: origin, db7: origin, db8: origin, db9: origin, db10: origin, db11: origin, db12: origin
-    };
-  }
+  const db1 = sanitizeDbBaseUrl(def.db1 || saved.db1, origin);
+  const db2 = sanitizeDbBaseUrl(def.db2 || saved.db2, origin);
+  const db3 = sanitizeDbBaseUrl(def.db3 || saved.db3, origin);
+  const db4 = sanitizeDbBaseUrl(def.db4 || saved.db4, origin);
+  const db5 = sanitizeDbBaseUrl(def.db5 || saved.db5, origin);
+  const db6 = sanitizeDbBaseUrl(def.db6 || saved.db6, origin);
+  const db7 = sanitizeDbBaseUrl(def.db7 || saved.db7, origin);
+  const db8 = sanitizeDbBaseUrl(def.db8 || saved.db8, origin);
+  const db9 = sanitizeDbBaseUrl(def.db9 || saved.db9, origin);
+  const db10 = sanitizeDbBaseUrl(def.db10 || saved.db10, origin);
+  const db11 = sanitizeDbBaseUrl(def.db11 || saved.db11, origin);
+  const db12 = sanitizeDbBaseUrl(def.db12 || saved.db12, origin);
 
   return { db1, db2, db3, db4, db5, db6, db7, db8, db9, db10, db11, db12 };
 }
@@ -119,18 +131,18 @@ function saveMultiDbUrlsToLocal(urlsObj) {
   if (!urlsObj || typeof urlsObj !== 'object') return;
   const def = (typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS) ? DEFAULT_MULTI_DB_URLS : {};
   const cleaned = {
-    db1: cleanFirebaseUrl(urlsObj.db1 || def.db1 || DEFAULT_CLOUD_DB_URL),
-    db2: cleanFirebaseUrl(urlsObj.db2 || def.db2 || ''),
-    db3: cleanFirebaseUrl(urlsObj.db3 || def.db3 || ''),
-    db4: cleanFirebaseUrl(urlsObj.db4 || def.db4 || ''),
-    db5: cleanFirebaseUrl(urlsObj.db5 || def.db5 || ''),
-    db6: cleanFirebaseUrl(urlsObj.db6 || def.db6 || ''),
-    db7: cleanFirebaseUrl(urlsObj.db7 || def.db7 || ''),
-    db8: cleanFirebaseUrl(urlsObj.db8 || def.db8 || ''),
-    db9: cleanFirebaseUrl(urlsObj.db9 || def.db9 || ''),
-    db10: cleanFirebaseUrl(urlsObj.db10 || def.db10 || ''),
-    db11: cleanFirebaseUrl(urlsObj.db11 || def.db11 || ''),
-    db12: cleanFirebaseUrl(urlsObj.db12 || def.db12 || '')
+    db1: sanitizeDbBaseUrl(urlsObj.db1 || def.db1 || DEFAULT_CLOUD_DB_URL, ''),
+    db2: sanitizeDbBaseUrl(urlsObj.db2 || def.db2 || '', ''),
+    db3: sanitizeDbBaseUrl(urlsObj.db3 || def.db3 || '', ''),
+    db4: sanitizeDbBaseUrl(urlsObj.db4 || def.db4 || '', ''),
+    db5: sanitizeDbBaseUrl(urlsObj.db5 || def.db5 || '', ''),
+    db6: sanitizeDbBaseUrl(urlsObj.db6 || def.db6 || '', ''),
+    db7: sanitizeDbBaseUrl(urlsObj.db7 || def.db7 || '', ''),
+    db8: sanitizeDbBaseUrl(urlsObj.db8 || def.db8 || '', ''),
+    db9: sanitizeDbBaseUrl(urlsObj.db9 || def.db9 || '', ''),
+    db10: sanitizeDbBaseUrl(urlsObj.db10 || def.db10 || '', ''),
+    db11: sanitizeDbBaseUrl(urlsObj.db11 || def.db11 || '', ''),
+    db12: sanitizeDbBaseUrl(urlsObj.db12 || def.db12 || '', '')
   };
   safeSetItem(MULTI_DB_CONFIG_STORAGE_KEY, JSON.stringify(cleaned));
   if (cleaned.db1) {
@@ -1174,36 +1186,22 @@ window.addEventListener('pageshow', (e) => {
 
 async function syncWithCloudNow(forceRefreshChart = true) {
   const icon = getEl('iconSyncSpin');
+  const erdIcon = getEl('iconSyncErdSpin');
   if (icon) icon.classList.add('fa-spin');
+  if (erdIcon) erdIcon.classList.add('fa-spin');
   if (typeof showCustomToast === 'function') {
-    showCustomToast('Menyinkronkan data dari Firebase RTDB ke database MySQL (Menyinkronkan seluruh klaster 12-DB Cloud)...', true);
+    showCustomToast('Menyegarkan seluruh data terbaru dari database MySQL...', true);
   }
   try {
-    let syncStats = null;
-    // 1. Eksekusi Sinkronisasi Komprehensif Firebase RTDB -> MySQL via Backend API
-    try {
-      const syncRes = await fetchNoCache('/api/sync/firebase-to-mysql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        timeoutMs: 120000
-      });
-      if (syncRes && syncRes.ok) {
-        const syncData = await syncRes.json();
-        syncStats = syncData?.stats;
-      }
-    } catch (apiErr) {
-      console.warn('Backend sync API error, continuing with data refresh:', apiErr.message);
-    }
-
-    // 2. Refresh seluruh data terkini ke memori lokal
+    // Refresh seluruh data modul operasional secara paralel dari MySQL
     await Promise.all([
       pullFromCloudSilent(forceRefreshChart, true, true),
-      (typeof loadBaInboundFromDB6 === 'function' ? loadBaInboundFromDB6(true).catch(e => console.warn('Sync DB6 err:', e)) : Promise.resolve()),
-      (typeof loadNotificationsFromDB7 === 'function' ? loadNotificationsFromDB7(true).catch(e => console.warn('Sync DB7 err:', e)) : Promise.resolve()),
-      (typeof loadMasterSkuFromDB8 === 'function' ? loadMasterSkuFromDB8(true).catch(e => console.warn('Sync DB8 err:', e)) : Promise.resolve()),
-      (typeof loadScheduleInboundFromDB9 === 'function' ? loadScheduleInboundFromDB9(true).catch(e => console.warn('Sync DB9 err:', e)) : Promise.resolve()),
-      (typeof loadFuSellerFromDB11 === 'function' ? loadFuSellerFromDB11(true).catch(e => console.warn('Sync DB11 err:', e)) : Promise.resolve()),
-      (typeof loadCreatePoFromDB12 === 'function' ? loadCreatePoFromDB12(true).catch(e => console.warn('Sync DB12 err:', e)) : Promise.resolve())
+      (typeof loadBaInboundFromDB6 === 'function' ? loadBaInboundFromDB6(true).catch(e => console.warn('Sync BA err:', e)) : Promise.resolve()),
+      (typeof loadNotificationsFromDB7 === 'function' ? loadNotificationsFromDB7(true).catch(e => console.warn('Sync Notif err:', e)) : Promise.resolve()),
+      (typeof loadMasterSkuFromDB8 === 'function' ? loadMasterSkuFromDB8(true).catch(e => console.warn('Sync SKU err:', e)) : Promise.resolve()),
+      (typeof loadScheduleInboundFromDB9 === 'function' ? loadScheduleInboundFromDB9(true).catch(e => console.warn('Sync Schedule err:', e)) : Promise.resolve()),
+      (typeof loadFuSellerFromDB11 === 'function' ? loadFuSellerFromDB11(true).catch(e => console.warn('Sync FU err:', e)) : Promise.resolve()),
+      (typeof loadCreatePoFromDB12 === 'function' ? loadCreatePoFromDB12(true).catch(e => console.warn('Sync PO err:', e)) : Promise.resolve())
     ]);
 
     // Jika tab ERD sedang aktif, refresh juga skema ERD
@@ -1218,37 +1216,34 @@ async function syncWithCloudNow(forceRefreshChart = true) {
     const fuCount = Array.isArray(allRecords) ? allRecords.filter(r => r && (r.waktuFuSeller || r.statusFuSeller || r.fuSellerCase)).length : 0;
     const poCount = Array.isArray(createPoRecords) ? createPoRecords.length : 0;
 
-    const s = syncStats || {};
-    const totalNew = (s.gateNew || 0) + (s.unlNew || 0) + (s.schedNew || 0) + (s.baNew || 0) + (s.skuNew || 0) + (s.fuNew || 0) + (s.poNew || 0);
-    const totalUpd = (s.gateUpdated || 0) + (s.unlUpdated || 0) + (s.photosGateUpdated || 0) + (s.photosUnlUpdated || 0) + (s.pdfUpdated || 0) + (s.baUpdated || 0) + (s.fuUpdated || 0) + (s.poUpdated || 0);
-
     if (typeof showInteractiveActionNotification === 'function') {
       showInteractiveActionNotification({
-        title: 'Sinkronisasi Firebase RTDB ➔ MySQL Selesai!',
-        subtitle: 'Seluruh data dari Firebase RTDB telah disinkronkan ke database MySQL (database_imsoxycom).',
-        badgeText: 'MYSQL & 12-DB CLOUD SYNC',
+        title: 'Refresh Data MySQL Selesai!',
+        subtitle: 'Seluruh data modul operasional telah disegarkan langsung dari database MySQL (database_imsoxycom).',
+        badgeText: 'MYSQL REALTIME SYNC',
         theme: 'emerald',
         icon: 'fa-database',
         details: [
           { label: 'Total Antrian di MySQL', value: `${allRecords.length} Armada (${activeCount} Aktif)` },
-          { label: 'Data Baru Diimpor', value: `${totalNew} Record` },
-          { label: 'Data Diperbarui', value: `${totalUpd} Record` },
           { label: 'Berita Acara (BA)', value: `${baCount} Dokumen` },
           { label: 'Master SKU Gudang', value: `${skuCount} SKU Aktif` },
+          { label: 'Schedule Inbound', value: `${schedCount} Jadwal` },
+          { label: 'Follow-Up Seller/BD', value: `${fuCount} Kasus` },
           { label: 'Surat Jalan / Template PO', value: `${poCount} Dokumen` }
         ],
         autoCloseMs: 4800
       });
     } else if (typeof showCustomToast === 'function') {
-      showCustomToast(`Sinkronisasi Firebase ➔ MySQL Berhasil! (${allRecords.length} Antrian, ${totalNew} Baru, ${totalUpd} Diperbarui)`, true);
+      showCustomToast(`Refresh Data MySQL Berhasil! (${allRecords.length} Antrian, ${baCount} BA, ${skuCount} SKU)`, true);
     }
   } catch (err) {
     console.error('Gagal syncWithCloudNow:', err);
     if (typeof showCustomAlert === 'function') {
-      showCustomAlert('Sinkronisasi Firebase ke MySQL Mengalami Kendala: ' + (err.message || err));
+      showCustomAlert('Refresh Data MySQL Mengalami Kendala: ' + (err.message || err));
     }
   } finally {
     if (icon) icon.classList.remove('fa-spin');
+    if (erdIcon) erdIcon.classList.remove('fa-spin');
   }
 }
 
@@ -1910,7 +1905,7 @@ async function ensureRecordPhotosLoaded(recordId, options = { gate: true, unload
 async function saveRecordPdfSjToDB10(recordId, pdfPayload = {}) {
   if (!recordId) return false;
   const urls = getMultiDbUrls();
-  const db10Url = cleanFirebaseUrl(urls.db10 || "https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db10Url = cleanFirebaseUrl(urls.db10 || getOriginFallbackUrl());
   if (!db10Url) return false;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -1944,7 +1939,7 @@ async function saveRecordPdfSjToDB10(recordId, pdfPayload = {}) {
 async function fetchSingleRecordPdfSjFromDB10(recordId) {
   if (!recordId) return null;
   const urls = getMultiDbUrls();
-  const db10Url = cleanFirebaseUrl(urls.db10 || "https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db10Url = cleanFirebaseUrl(urls.db10 || getOriginFallbackUrl());
   if (!db10Url) return null;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -1964,7 +1959,7 @@ async function fetchSingleRecordPdfSjFromDB10(recordId) {
 async function deleteRecordPdfSjFromDB10(recordId) {
   if (!recordId) return false;
   const urls = getMultiDbUrls();
-  const db10Url = cleanFirebaseUrl(urls.db10 || "https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db10Url = cleanFirebaseUrl(urls.db10 || getOriginFallbackUrl());
   if (!db10Url) return false;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2007,7 +2002,6 @@ if (typeof window !== 'undefined') {
 
 // ============================================================================
 // MODUL DATABASE 11 (DB 11): STORAGE LOG & DATA FITUR FU SELLER/BD (v1.5.7 Multi-Ticket & Group Chat)
-// Link: https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app
 // ============================================================================
 async function saveRecordFuSellerToDB11(recordId, recordData = null) {
   if (!recordId) return false;
@@ -2023,7 +2017,7 @@ async function saveRecordFuSellerToDB11(recordId, recordData = null) {
   }
 
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return false;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2128,7 +2122,7 @@ async function saveRecordFuSellerToDB11(recordId, recordData = null) {
 async function saveFuTicketToDB11(recordId, ticketObj) {
   if (!recordId || !ticketObj) return false;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return false;
 
   const encodedRecId = encodeURIComponent(String(recordId).trim());
@@ -2158,7 +2152,7 @@ async function saveFuTicketToDB11(recordId, ticketObj) {
 async function saveFuChatMessageToDB11(recordId, ticketId, messageObj) {
   if (!recordId || !ticketId || !messageObj) return false;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return false;
 
   const encodedRecId = encodeURIComponent(String(recordId).trim());
@@ -2204,7 +2198,7 @@ async function saveFuChatMessageToDB11(recordId, ticketId, messageObj) {
 async function fetchRecordFuTicketsAndMessagesFromDB11(recordId) {
   if (!recordId) return null;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return null;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2318,7 +2312,7 @@ async function fetchRecordFuTicketsAndMessagesFromDB11(recordId) {
 async function fetchSingleRecordFuSellerFromDB11(recordId) {
   if (!recordId) return null;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return null;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2335,7 +2329,7 @@ async function fetchSingleRecordFuSellerFromDB11(recordId) {
 async function fetchRecordFuPhotosFromDB11(recordId) {
   if (!recordId) return null;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return null;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2439,7 +2433,7 @@ async function ensureRecordFuSellerLoaded(recordId) {
 async function deleteRecordFuSellerFromDB11(recordId) {
   if (!recordId) return false;
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return false;
 
   const encodedId = encodeURIComponent(String(recordId).trim());
@@ -2519,7 +2513,7 @@ async function deleteRecordFuSellerFromDB11(recordId) {
 
 async function loadFuSellerFromDB11(forceRemote = false, options = {}) {
   const urls = getMultiDbUrls();
-  const db11Url = cleanFirebaseUrl(urls.db11 || "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app");
+  const db11Url = cleanFirebaseUrl(urls.db11 || getOriginFallbackUrl());
   if (!db11Url) return;
 
   try {
@@ -2744,7 +2738,7 @@ async function loadCreatePoFromDB12(forceRemote = false, options = {}) {
 
     if (rawData === null) {
       const urls = getMultiDbUrls();
-      const db12Url = cleanFirebaseUrl(urls.db12 || "https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app");
+      const db12Url = cleanFirebaseUrl(urls.db12 || getOriginFallbackUrl());
       if (db12Url) {
         const res = await fetchNoCache(`${db12Url}/oxygen_bekasi/po_templates.json`).catch(() => null);
         if (res && res.ok) {
@@ -2799,7 +2793,7 @@ async function saveSingleCreatePoToDB12(poPayload) {
     }
   } else {
     const urls = getMultiDbUrls();
-    const db12Url = cleanFirebaseUrl(urls.db12 || "https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app");
+    const db12Url = cleanFirebaseUrl(urls.db12 || getOriginFallbackUrl());
     if (db12Url) {
       const encId = encodeURIComponent(norm.id);
       const putRes = await fetchNoCache(`${db12Url}/oxygen_bekasi/po_templates/${encId}.json`, {
@@ -2862,7 +2856,7 @@ async function deleteCreatePoFromDB12(poId) {
     }
   } else {
     const urls = getMultiDbUrls();
-    const db12Url = cleanFirebaseUrl(urls.db12 || "https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app");
+    const db12Url = cleanFirebaseUrl(urls.db12 || getOriginFallbackUrl());
     if (db12Url) {
       await fetchNoCache(`${db12Url}/oxygen_bekasi/po_templates/${encId}.json`, { method: 'DELETE' }).catch(() => null);
     }
@@ -3812,6 +3806,9 @@ function filterCloudDbView(filter) {
 }
 
 async function saveCloudDbUrl() {
+  if (!getEl('inputCloudDbUrl1')) {
+    return;
+  }
   if (!currentUser || currentUser.role !== 'Superuser') {
     alert('Hanya Role Superuser yang dapat mengubah link URL database!');
     return;
@@ -3897,7 +3894,7 @@ async function restoreDatabaseJson(event) {
         await pushQueuesToCloud(data.records);
       }
       populateCloudDbForm();
-      alert('Database berhasil di-restore & disinkronkan ke ke-6 Database!');
+      alert('Database berhasil di-restore & disinkronkan ke MySQL!');
     } catch (err) {
       alert('File JSON tidak valid!');
     }
@@ -4482,7 +4479,6 @@ async function clearApplicationCache() {
 // MODUL DATABASE 6 (DB 6): REKAP DATA BA INBOUND & BERITA ACARA
 // ============================================================================
 async function loadBaInboundFromDB6(forceRemote = false) {
-  const db6Url = getMultiDbUrls().db6;
   baInboundLegacyRecords = [];
   if (!forceRemote) {
     try {
@@ -4494,21 +4490,25 @@ async function loadBaInboundFromDB6(forceRemote = false) {
       if (typeof renderBaInboundSection === 'function') renderBaInboundSection();
     } catch (e) {}
   }
-  if (!db6Url) return baInboundDocuments;
   try {
-    const docsRes = await fetchNoCache(`${db6Url}/oxygen_bekasi/ba_documents.json`).catch(() => null);
-    const toList = async res => {
-      if (!res || !res.ok) return [];
-      const raw = await res.json();
-      if (!raw || typeof raw !== 'object') return [];
-      return Array.isArray(raw) ? raw.filter(Boolean) : Object.entries(raw).filter(([, v]) => v).map(([id, v]) => ({ ...v, id: v.id || id }));
-    };
-    baInboundDocuments = normalizeBaDocumentList(await toList(docsRes));
-    baInboundDocuments.sort((a,b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
-    baInboundRecords = baInboundDocuments;
-    safeSetItem(BA_INBOUND_STORAGE_KEY, prepareBaDataForLocalStorage(baInboundDocuments));
-    if (typeof renderBaInboundSection === 'function') renderBaInboundSection();
-  } catch (err) { console.warn('Gagal memuat data BA Inbound dari DB 6:', err); }
+    const docsRes = await fetchNoCache('/api/ba-documents').catch(() => null);
+    if (docsRes && docsRes.ok) {
+      const raw = await docsRes.json().catch(() => null);
+      const listRaw = raw && typeof raw === 'object' && 'data' in raw ? raw.data : raw;
+      const list = Array.isArray(listRaw)
+        ? listRaw.filter(Boolean)
+        : (listRaw && typeof listRaw === 'object'
+          ? Object.entries(listRaw).filter(([, v]) => v).map(([id, v]) => ({ ...v, id: v.id || id }))
+          : []);
+      baInboundDocuments = normalizeBaDocumentList(list);
+      baInboundDocuments.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+      baInboundRecords = baInboundDocuments;
+      safeSetItem(BA_INBOUND_STORAGE_KEY, prepareBaDataForLocalStorage(baInboundDocuments));
+      if (typeof renderBaInboundSection === 'function') renderBaInboundSection();
+    }
+  } catch (err) {
+    console.warn('Gagal memuat data BA Inbound dari MySQL:', err);
+  }
   return baInboundDocuments;
 }
 
@@ -4560,9 +4560,28 @@ function normalizeBaDocumentList(docs) {
       kategoriTolakan: typeof normalizeBaKategori === 'function' ? normalizeBaKategori(line.kategoriTolakan) : line.kategoriTolakan,
       fotoBarang: (() => {
         const list = [];
-        if (Array.isArray(line.fotoBarang)) list.push(...line.fotoBarang.filter(p => typeof p === 'string' && p.startsWith('data:image')));
-        else if (typeof line.fotoBarang === 'string' && line.fotoBarang.startsWith('data:image')) list.push(line.fotoBarang);
-        if (Array.isArray(line.fotoBarangExtra)) list.push(...line.fotoBarangExtra.filter(p => typeof p === 'string' && p.startsWith('data:image')));
+        const isValidFoto = (p) => typeof p === 'string' && (p.startsWith('data:image') || p.startsWith('/api/media/object'));
+        const pushFoto = (val) => {
+          if (!val) return;
+          if (Array.isArray(val)) {
+            val.forEach(p => { if (isValidFoto(p)) list.push(p); });
+          } else if (typeof val === 'string') {
+            const trimmed = val.trim();
+            if (!trimmed) return;
+            if (trimmed.startsWith('[')) {
+              try {
+                const parsed = JSON.parse(trimmed);
+                if (Array.isArray(parsed)) {
+                  parsed.forEach(p => { if (isValidFoto(p)) list.push(p); });
+                }
+              } catch (_e) {}
+            } else if (isValidFoto(trimmed)) {
+              list.push(trimmed);
+            }
+          }
+        };
+        pushFoto(line.fotoBarang);
+        pushFoto(line.fotoBarangExtra);
         return list;
       })()
     })),
@@ -4593,27 +4612,33 @@ async function saveBaInboundRecordToDB6(baRecord) {
     const fotoAda = Array.isArray(line.fotoBarang) ? line.fotoBarang.filter(Boolean).length > 0 : Boolean(line.fotoBarang);
     if (['Barang Damage','Near Expired Date <18 Bulan','Expired'].includes(kategori) && !fotoAda) throw new Error(`Foto wajib untuk kategori ${kategori} (${line.sku}).`);
   }
-  const urls = getMultiDbUrls();
-  if (!urls.db6) throw new Error('DB6 tidak terkonfigurasi.');
   if (!Array.isArray(baInboundDocuments)) baInboundDocuments = [];
   const isNew = !baInboundDocuments.some(x => String(x.id) === doc.id);
   if (isNew && baInboundDocuments.some(x => String(x.namaSupplier || '').toUpperCase() === doc.namaSupplier && x.tanggal === doc.tanggal)) throw new Error('Dokumen BA untuk supplier dan tanggal tersebut sudah ada.');
   if (isNew) { doc.createdAtMs = doc.updatedAtMs; doc.createdBy = currentUser ? currentUser.fullName : ''; }
-  const res = await fetchNoCache(`${urls.db6}/oxygen_bekasi/ba_documents/${encodeURIComponent(doc.id)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) });
-  if (!res || !res.ok) throw new Error('DB6 menolak penyimpanan BA.');
+  const res = await fetchNoCache('/api/ba-documents', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(doc)
+  });
+  if (!res || !res.ok) {
+    const errJson = res ? await res.json().catch(() => null) : null;
+    throw new Error((errJson && errJson.message) || `Gagal menyimpan dokumen BA (HTTP ${res ? res.status : 'NETWORK'})`);
+  }
   const idx = baInboundDocuments.findIndex(x => String(x.id) === doc.id);
   if (idx < 0) baInboundDocuments.unshift(doc); else baInboundDocuments[idx] = doc;
   baInboundRecords = baInboundDocuments;
   safeSetItem(BA_INBOUND_STORAGE_KEY, prepareBaDataForLocalStorage(baInboundDocuments, baInboundLegacyRecords));
-  fetchNoCache(`${urls.db6}/oxygen_bekasi/meta_db6.json`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({detailsUpdatedAt:Date.now(),lastAction:'UPSERT_BA_DOCUMENT',lastId:doc.id}) }).catch(() => null);
   if (typeof renderBaInboundSection === 'function') renderBaInboundSection();
   return doc;
 }
 
 async function deleteBaInboundRecordFromDB6(baId) {
-  const urls = getMultiDbUrls();
-  const res = await fetchNoCache(`${urls.db6}/oxygen_bekasi/ba_documents/${encodeURIComponent(baId)}.json`, { method:'DELETE' });
-  if (!res || !res.ok) throw new Error('Gagal menghapus dokumen BA.');
+  const res = await fetchNoCache(`/api/ba-documents/${encodeURIComponent(baId)}`, { method: 'DELETE' });
+  if (!res || !res.ok) {
+    const errJson = res ? await res.json().catch(() => null) : null;
+    throw new Error((errJson && errJson.message) || `Gagal menghapus dokumen BA (HTTP ${res ? res.status : 'NETWORK'})`);
+  }
   if (!Array.isArray(baInboundDocuments)) baInboundDocuments = [];
   baInboundDocuments = baInboundDocuments.filter(x => String(x.id) !== String(baId));
   baInboundRecords = baInboundDocuments;
@@ -4766,7 +4791,7 @@ function updateSummaryTelemetry(summary, dbName) {
     if (el) el.textContent = val;
   };
   setTxt('erdDbNameText', dbName || 'database_imsoxycom');
-  setTxt('erdTotalTablesCount', `${summary.totalTables || 19} Tabel`);
+  setTxt('erdTotalTablesCount', `${summary.totalTables || 23} Tabel`);
   setTxt('erdTotalRowsCount', `${Number(summary.totalRecords || 0).toLocaleString('id-ID')} Baris`);
   setTxt('erdTotalSizeFormatted', summary.totalDataFormatted || '0 B');
   setTxt('erdHostPortText', `${summary.serverHost || '127.0.0.1'}:${summary.serverPort || '3306'}`);

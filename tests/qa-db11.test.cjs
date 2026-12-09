@@ -17,8 +17,6 @@ const dbJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'db.js'), 'utf
 const opsJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'ops.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-const EXPECTED_DB11_URL = "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app";
-
 let passed = 0;
 function test(desc, fn) {
   try {
@@ -31,36 +29,38 @@ function test(desc, fn) {
   }
 }
 
-// 1. Hardcoded Configuration DB 11
-test('DB 11 URL terkonfigurasi di DEFAULT_MULTI_DB_URLS (public/core.js)', () => {
-  assert(coreJs.includes(EXPECTED_DB11_URL), 'URL DB 11 wajib ada di DEFAULT_MULTI_DB_URLS');
+// 1. Pure-MySQL Configuration DB 11 (tanpa hardcoded firebasedatabase.app)
+test('DB 11 di DEFAULT_MULTI_DB_URLS dikosongkan dan bebas firebasedatabase.app (public/core.js)', () => {
+  assert(coreJs.includes('db11: ""'), 'DEFAULT_MULTI_DB_URLS.db11 wajib dikosongkan ("") di mode MySQL');
+  assert(!coreJs.includes('firebasedatabase.app'), 'public/core.js tidak boleh mengandung URL firebasedatabase.app');
 });
 
-test('DB 11 terdaftar di getMultiDbUrls fallback (public/db.js)', () => {
-  assert(dbJs.includes(EXPECTED_DB11_URL), 'URL DB 11 wajib ada di getMultiDbUrls fallback');
-  assert(dbJs.includes('const db11 = cleanFirebaseUrl'), 'Variabel db11 didefinisikan di getMultiDbUrls');
+test('DB 11 terdaftar di getMultiDbUrls dengan sanitasi MySQL (public/db.js)', () => {
+  assert(dbJs.includes('const db11 = sanitizeDbBaseUrl'), 'Variabel db11 didefinisikan via sanitizeDbBaseUrl di getMultiDbUrls');
+  assert(dbJs.includes('db11: origin'), 'getMultiDbUrls mengembalikan db11: origin pada mode MySQL');
 });
 
-test('DB 11 terdaftar di saveMultiDbUrlsToLocal (public/db.js)', () => {
-  assert(dbJs.includes('db11: cleanFirebaseUrl(urlsObj.db11'), 'db11 disimpan di saveMultiDbUrlsToLocal');
+test('DB 11 terdaftar di saveMultiDbUrlsToLocal dengan sanitasi (public/db.js)', () => {
+  assert(dbJs.includes('db11: sanitizeDbBaseUrl(urlsObj.db11'), 'db11 disanitasi di saveMultiDbUrlsToLocal');
 });
 
 test('Array klaster multi-DB menyertakan db11 (public/db.js)', () => {
   assert(dbJs.includes("'db11'"), 'Array klaster multi-DB harus menyertakan db11');
 });
 
-// 2. Tampilan UI di Menu Cloud DB (index.html)
-test('Elemen input URL DB 11 #inputCloudDbUrl11 tersedia di index.html', () => {
-  assert(indexHtml.includes('id="inputCloudDbUrl11"'), 'Input URL DB 11 harus ada di modal index.html');
-  assert(indexHtml.includes('placeholder="' + EXPECTED_DB11_URL + '"'), 'Placeholder input URL DB 11 harus sesuai');
+// 2. Tampilan UI di Menu DB MySQL & ERD (index.html)
+test('Kartu input Firebase #inputCloudDbUrl11 dihapus pada mode pure-MySQL (index.html)', () => {
+  assert(!indexHtml.includes('id="inputCloudDbUrl11"'), 'Input Firebase #inputCloudDbUrl11 tidak boleh ada di index.html');
+  assert(!indexHtml.includes('firebasedatabase.app'), 'index.html tidak boleh mengandung URL firebasedatabase.app');
 });
 
-test('Tombol reset DB 11 resetSpecificCloudDatabase(\'db11\') tersedia di index.html', () => {
-  assert(indexHtml.includes("resetSpecificCloudDatabase('db11')"), 'Tombol reset DB 11 harus ada di index.html');
+test('Panel Backup & Utilitas MySQL dan tombol Hapus Data DB tersedia di index.html', () => {
+  assert(indexHtml.includes('Backup &amp; Utilitas MySQL'), 'Tab Backup & Utilitas MySQL harus ada di index.html');
+  assert(indexHtml.includes('clearAllQueueData()'), 'Tombol Hapus Data DB clearAllQueueData() harus ada di index.html');
 });
 
-test('Label sinkronisasi paksa 2 arah diperbarui ke 12 DB di index.html', () => {
-  assert(indexHtml.includes('12 DB'), 'Label tombol sync harus mencantumkan 12 DB');
+test('Label sinkronisasi header diperbarui menjadi Refresh Data MySQL di index.html', () => {
+  assert(indexHtml.includes('Refresh Data MySQL'), 'Label tombol sync harus mencantumkan Refresh Data MySQL');
 });
 
 // 3. Engine & API Functions DB 11 di public/db.js
@@ -94,11 +94,11 @@ test('Fungsi loadFuSellerFromDB11 terdefinisi dan diekspor ke window', () => {
   assert(dbJs.includes('window.loadFuSellerFromDB11 = loadFuSellerFromDB11'), 'loadFuSellerFromDB11 diekspor ke window');
 });
 
-// 4. Integrasi Tombol Sync & Force Sync 2-Ways (12 DB)
-test('Tombol sync WithCloudNow menyinkronkan ke 12 DB termasuk loadFuSellerFromDB11', () => {
-  assert(dbJs.includes('Menyinkronkan seluruh klaster 12-DB Cloud'), 'Toast sinkronisasi menyebutkan 12-DB Cloud');
-  assert(dbJs.includes('loadFuSellerFromDB11(true)'), 'loadFuSellerFromDB11 wajib dipanggil saat sync cloud');
-  assert(dbJs.includes('12-DB CLOUD SYNC'), 'Badge sinkronisasi menyebutkan 12-DB CLOUD SYNC');
+// 4. Integrasi Tombol Sync & Force Sync 2-Ways (MySQL Realtime)
+test('Tombol syncWithCloudNow menyinkronkan modul MySQL termasuk loadFuSellerFromDB11', () => {
+  assert(dbJs.includes('Menyegarkan seluruh data terbaru dari database MySQL'), 'Toast sinkronisasi menyebutkan refresh MySQL');
+  assert(dbJs.includes('loadFuSellerFromDB11(true)'), 'loadFuSellerFromDB11 wajib dipanggil saat sync MySQL');
+  assert(dbJs.includes('MYSQL REALTIME SYNC'), 'Badge sinkronisasi menyebutkan MYSQL REALTIME SYNC');
 });
 
 test('Tombol forceBidirectionalSyncAllDbs menyinkronkan 12 DB', () => {

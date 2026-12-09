@@ -127,6 +127,18 @@ const TABLE_DOMAINS = {
     color: 'slate',
     icon: 'fa-arrows-rotate',
     desc: 'Metadata koordinasi sinkronisasi realtime antarmesin dan SSE meta coordinator'
+  },
+  audit_logs: {
+    domain: 'Sistem & Audit Log',
+    color: 'rose',
+    icon: 'fa-clipboard-list',
+    desc: 'Jejak audit perubahan sensitif RBAC, akun, sesi, dan sinkronisasi'
+  },
+  auth_refresh_tokens: {
+    domain: 'Keamanan & Autentikasi',
+    color: 'slate',
+    icon: 'fa-key',
+    desc: 'Penyimpanan refresh token sesi login yang dapat dicabut'
   }
 };
 
@@ -291,6 +303,26 @@ const TABLE_RELATIONS = [
     type: '1:N',
     label: 'Validasi Katalog Master SKU',
     cardinality: 'One to Many (1:N) [SKU Code Ref]'
+  },
+  {
+    id: 'rel_schedule_asn',
+    fromTable: 'inbound_schedules',
+    fromCol: 'id',
+    toTable: 'inbound_asn',
+    toCol: 'schedule_id',
+    type: '1:1',
+    label: 'Dokumen ASN Jadwal Inbound',
+    cardinality: 'One to One (1:1)'
+  },
+  {
+    id: 'rel_media_asn',
+    fromTable: 'media_objects',
+    fromCol: 'id',
+    toTable: 'inbound_asn',
+    toCol: 'media_object_id',
+    type: '1:N',
+    label: 'Lampiran Berkas ASN',
+    cardinality: 'One to Many (1:N)'
   }
 ];
 

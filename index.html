@@ -393,7 +393,7 @@
               <span class="material-symbols-outlined text-[20px]">schema</span>
               <span>DB MySQL &amp; ERD</span>
             </button>
-            <button type="button" onclick="syncWithCloudNow(true)" title="Sinkronkan data dari Firebase RTDB ke MySQL &amp; refresh" data-menu-label="sync data sekarang refresh firebase rtdb to mysql"
+            <button type="button" onclick="syncWithCloudNow(true)" title="Segarkan &amp; muat ulang seluruh data operasional dari MySQL" data-menu-label="sync data sekarang refresh mysql database realtime"
               class="group oxy-sidebar-item w-full text-left px-3 py-2 rounded-lg text-[12px] font-semibold flex items-center gap-2.5 cursor-pointer">
               <span id="iconSyncSpin" class="material-symbols-outlined text-[20px] inline-block">sync</span>
               <span>Sync Data Sekarang</span>
@@ -2717,14 +2717,14 @@
                     </h2>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs">
                       <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
-                      <span>MySQL 8.x Online</span>
+                      <span>MariaDB / MySQL Online</span>
                     </span>
                     <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-50 text-sky-800 border border-sky-200">
                       REST API + SSE Realtime
                     </span>
                   </div>
                   <p class="text-xs text-slate-500 mt-1">
-                    Visualisasi Entity-Relationship Diagram (ERD), Struktur 19 Tabel MySQL (<span class="font-mono font-bold text-slate-700" id="erdDbNameText">database_imsoxycom</span>), dan Sinkronisasi Firebase RTDB &rarr; MySQL.
+                    Visualisasi Entity-Relationship Diagram (ERD) dan Struktur 23 Tabel MySQL (<span class="font-mono font-bold text-slate-700" id="erdDbNameText">database_imsoxycom</span>).
                   </p>
                 </div>
               </div>
@@ -2736,10 +2736,10 @@
                   <i class="fa-solid fa-arrows-rotate"></i>
                   <span>Refresh Skema</span>
                 </button>
-                <button type="button" onclick="syncWithCloudNow(true)" title="Tarik seluruh data dari Firebase RTDB ke database MySQL"
+                <button type="button" onclick="syncWithCloudNow(true)" title="Segarkan seluruh data operasional langsung dari database MySQL"
                   class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white font-extrabold text-xs transition shadow-sm flex items-center gap-2 cursor-pointer active:scale-95">
                   <span id="iconSyncErdSpin" class="material-symbols-outlined text-[18px]">sync</span>
-                  <span>Sync Firebase &rarr; MySQL</span>
+                  <span>Refresh Data MySQL</span>
                 </button>
               </div>
             </div>
@@ -2752,7 +2752,7 @@
                   <i class="fa-solid fa-database text-blue-600"></i>
                 </div>
                 <div class="mt-2">
-                  <div class="text-xl font-extrabold text-[#1d236e]" id="erdTotalTablesCount">19 Tabel</div>
+                  <div class="text-xl font-extrabold text-[#1d236e]" id="erdTotalTablesCount">23 Tabel</div>
                   <div class="text-[10px] text-slate-500 mt-0.5">9 Domain Sistem Aktif</div>
                 </div>
               </div>
@@ -2806,8 +2806,8 @@
                 </button>
                 <button type="button" id="btnTabErdSyncConfig" onclick="switchErdTab('sync')"
                   class="px-3.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-slate-600 hover:text-slate-900 font-medium hover:bg-slate-200/60 flex items-center gap-1.5">
-                  <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
-                  <span>Konfigurasi Sumber Firebase RTDB</span>
+                  <i class="fa-solid fa-database text-xs"></i>
+                  <span>Backup &amp; Utilitas MySQL</span>
                 </button>
               </div>
             </div>
@@ -2821,7 +2821,7 @@
                   <span class="text-[11px] font-bold text-slate-500 mr-1">Filter Domain:</span>
                   <button type="button" onclick="filterErdDiagram('all')" data-domain="all"
                     class="erd-domain-filter-btn px-2.5 py-1 rounded-md bg-[#1d236e] text-white shadow-2xs text-[11px] font-bold transition cursor-pointer">
-                    Semua (19)
+                    Semua (23)
                   </button>
                   <button type="button" onclick="filterErdDiagram('Operasional Pos Gerbang')" data-domain="Operasional Pos Gerbang"
                     class="erd-domain-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-[11px] font-semibold transition cursor-pointer">
@@ -2917,373 +2917,47 @@
               </div>
             </div>
 
-            <!-- ================= PANEL 3: KONFIGURASI SUMBER FIREBASE RTDB & BACKUP ================= -->
+            <!-- ================= PANEL 3: BACKUP & UTILITAS MYSQL ================= -->
             <div id="panelErdSyncConfig" class="space-y-4 hidden">
-              <!-- Banner Penjelasan Fungsi Sinkronisasi -->
-              <div class="p-4 rounded-xl bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <!-- Banner Status Operasional MySQL -->
+              <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-50 via-sky-50 to-indigo-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div class="space-y-1">
-                  <div class="font-extrabold text-[#1d236e] flex items-center gap-2">
-                    <i class="fa-solid fa-cloud-arrow-down text-blue-600"></i>
-                    <span>Sinkronisasi Data Firebase RTDB &rarr; Database MySQL</span>
+                  <div class="font-extrabold text-[#1d236e] flex items-center gap-2 flex-wrap">
+                    <i class="fa-solid fa-database text-emerald-600"></i>
+                    <span>Status Operasional Database MySQL</span>
+                    <span id="multiDbHealthText" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs">MySQL Realtime Aktif</span>
                   </div>
                   <p class="text-slate-600 text-[11px] leading-relaxed">
-                    Aplikasi saat ini telah beroperasi secara penuh menggunakan basis data utama <strong>MySQL (<code class="text-blue-700 font-bold">database_imsoxycom</code>)</strong>.
-                    Panel ini berfungsi untuk mengonfigurasi endpoint Firebase Realtime Database sebagai sumber migrasi atau penarikan data ke MySQL.
+                    Seluruh modul aplikasi beroperasi penuh menggunakan basis data utama <strong>MariaDB / MySQL (<code class="text-blue-700 font-bold">database_imsoxycom</code>)</strong> dengan sinkronisasi SSE realtime.
                   </p>
                 </div>
                 <button type="button" onclick="syncWithCloudNow(true)"
                   class="px-4 py-2.5 rounded-xl bg-[#0077d8] hover:bg-[#0062b3] text-white font-extrabold text-xs transition shadow-sm flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95">
                   <i class="fa-solid fa-rotate text-sm"></i>
-                  <span>Tarik &amp; Sync ke MySQL</span>
+                  <span>Refresh Data MySQL</span>
                 </button>
               </div>
 
-              <!-- Header Halaman Multi-DB (12 Klaster) -->
-              <div class="flex items-center justify-between gap-3 pb-2 border-b border-slate-100">
-                <div>
-                  <h3 class="font-extrabold text-sm sm:text-base text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-cloud-bolt text-[#0077d8]"></i> Multi-DB Cloud Sync Settings (12 Klaster)
-                  </h3>
-                  <p class="text-xs text-slate-500 mt-0.5">
-                    Konfigurasi URL endpoint masing-masing klaster Firebase Realtime Database (DB 1 s/d DB 12)
-                  </p>
-                </div>
-              </div>
-
-              <!-- Live Status & Filter Bar -->
-              <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-slate-50 via-indigo-50/30 to-sky-50/40 p-3 rounded-xl border border-slate-200 text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="relative flex h-2.5 w-2.5">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                  </span>
-                  <span class="font-bold text-slate-700">Status Cluster Sumber:</span>
-                  <span id="multiDbHealthText" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs">Multi-DB Cloud Aktif</span>
-                </div>
-                <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
-                  <button type="button" onclick="filterCloudDbView('all')" id="tabDbFilter_all" class="px-2.5 py-1 rounded-md bg-[#1d236e] text-white shadow-2xs transition cursor-pointer">Semua (12)</button>
-                  <button type="button" onclick="filterCloudDbView('text')" id="tabDbFilter_text" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">Data Teks (9)</button>
-                  <button type="button" onclick="filterCloudDbView('media')" id="tabDbFilter_media" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">Media &amp; File (3)</button>
-                </div>
-              </div>
-
-              <!-- Grid 12 Database Cards (2 Columns) -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              
-              <!-- DB 1: Gate & Meta -->
-              <div class="cloud-db-card p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-indigo-300 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-server text-indigo-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-slate-800 truncate text-xs">DB 1 &mdash; Gate &amp; Coordinator</span>
-                    <span class="text-[9px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.2 rounded shrink-0">Utama</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db1')" title="Reset Data DB 1"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
+              <!-- Utilities Buttons (Backup JSON, Restore JSON, Hapus Data DB) -->
+              <div class="pt-2.5 border-t border-slate-100 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button type="button" onclick="backupDatabaseJson()"
+                    class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/90 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98">
+                    <i class="fa-solid fa-download text-blue-600 text-xs"></i>
+                    <span>Backup JSON</span>
                   </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl1" placeholder="https://...-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0077d8] focus:border-[#0077d8] outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl1', this)" title="Salin URL DB 1"
-                    class="absolute right-1.5 text-slate-400 hover:text-[#0077d8] p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
+                  <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/90 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98 m-0 text-center">
+                    <i class="fa-solid fa-upload text-emerald-600 text-xs"></i>
+                    <span>Restore JSON</span>
+                    <input type="file" accept=".json" onchange="restoreDatabaseJson(event)" class="hidden">
+                  </label>
+                  <button type="button" onclick="clearAllQueueData()" title="Hapus Seluruh Data Operasional MySQL"
+                    class="w-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                    <span>Hapus Data DB</span>
                   </button>
                 </div>
               </div>
-
-              <!-- DB 2: Auth, Users & Roles -->
-              <div class="cloud-db-card p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-purple-300 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-users text-purple-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-slate-800 truncate text-xs">DB 2 &mdash; Auth, Users &amp; Roles</span>
-                    <span class="text-[9px] font-extrabold bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded shrink-0">Security</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db2')" title="Reset Data DB 2"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl2" placeholder="https://...-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0077d8] focus:border-[#0077d8] outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl2', this)" title="Salin URL DB 2"
-                    class="absolute right-1.5 text-slate-400 hover:text-[#0077d8] p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 3: Unloading, Qty, SLA & FU Seller -->
-              <div class="cloud-db-card p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-amber-300 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-boxes-packing text-amber-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-slate-800 truncate text-xs">DB 3 &mdash; Unloading &amp; SLA</span>
-                    <span class="text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.2 rounded shrink-0">Ops</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db3')" title="Reset Data DB 3"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl3" placeholder="https://...-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0077d8] focus:border-[#0077d8] outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl3', this)" title="Salin URL DB 3"
-                    class="absolute right-1.5 text-slate-400 hover:text-[#0077d8] p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 4: Storage Foto Gate-In & Gate-Out -->
-              <div class="cloud-db-card p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-sky-300 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="media">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-camera text-sky-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-slate-800 truncate text-xs">DB 4 &mdash; Foto Gate In/Out</span>
-                    <span class="text-[9px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.2 rounded shrink-0">Media</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db4')" title="Reset Data DB 4"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl4" placeholder="https://...-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0077d8] focus:border-[#0077d8] outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl4', this)" title="Salin URL DB 4"
-                    class="absolute right-1.5 text-slate-400 hover:text-[#0077d8] p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 5: Storage Foto Bongkar & Dokumen SJ/DO -->
-              <div class="cloud-db-card p-3 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-blue-300 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="media">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-images text-blue-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-slate-800 truncate text-xs">DB 5 &mdash; 4 Foto Bongkar &amp; SJ</span>
-                    <span class="text-[9px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded shrink-0">Media</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db5')" title="Reset Data DB 5"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl5" placeholder="https://...-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 bg-white font-mono text-xs focus:ring-2 focus:ring-[#0077d8] focus:border-[#0077d8] outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl5', this)" title="Salin URL DB 5"
-                    class="absolute right-1.5 text-slate-400 hover:text-[#0077d8] p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 6: Rekap Data BA Inbound & SKU Barang -->
-              <div class="cloud-db-card p-3 rounded-xl bg-teal-50/50 border border-teal-200 hover:border-teal-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-file-signature text-teal-700 text-xs shrink-0"></i>
-                    <span class="font-bold text-teal-900 truncate text-xs">DB 6 &mdash; Rekap BA Inbound</span>
-                    <span class="text-[9px] font-extrabold bg-teal-100 text-teal-800 border border-teal-300 px-1.5 py-0.2 rounded shrink-0">BA SKU</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db6')" title="Reset Data DB 6"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl6" placeholder="https://ims-oxy-db6-inbdtl-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-teal-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl6', this)" title="Salin URL DB 6"
-                    class="absolute right-1.5 text-teal-500 hover:text-teal-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 7: Log Activity & Notifikasi Realtime -->
-              <div class="cloud-db-card p-3 rounded-xl bg-rose-50/50 border border-rose-200 hover:border-rose-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-bell text-rose-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-rose-900 truncate text-xs">DB 7 &mdash; Log &amp; Notifikasi</span>
-                    <span class="text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 px-1.5 py-0.2 rounded shrink-0">Log Activity</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db7')" title="Reset Data DB 7"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl7" placeholder="https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-rose-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl7', this)" title="Salin URL DB 7"
-                    class="absolute right-1.5 text-rose-500 hover:text-rose-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 8: Master SKU Gudang (Warehouse Setup) -->
-              <div class="cloud-db-card p-3 rounded-xl bg-cyan-50/50 border border-cyan-200 hover:border-cyan-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-boxes-stacked text-cyan-700 text-xs shrink-0"></i>
-                    <span class="font-bold text-cyan-950 truncate text-xs">DB 8 &mdash; Master SKU Gudang</span>
-                    <span id="cloudDb8CountBadge" class="text-[9px] font-extrabold bg-cyan-100 text-cyan-800 border border-cyan-300 px-1.5 py-0.2 rounded shrink-0">0 SKU</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db8')" title="Reset Data DB 8"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl8" placeholder="https://ims-oxy-db8-mastersku-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-cyan-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl8', this)" title="Salin URL DB 8"
-                    class="absolute right-1.5 text-cyan-500 hover:text-cyan-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 9: Schedule Inbound Seller & Monitoring -->
-              <div class="cloud-db-card p-3 rounded-xl bg-violet-50/50 border border-violet-200 hover:border-violet-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-calendar-days text-violet-700 text-xs shrink-0"></i>
-                    <span class="font-bold text-violet-950 truncate text-xs">DB 9 &mdash; Schedule Inbound Seller &amp; Kalender</span>
-                    <span id="cloudDb9CountBadge" class="text-[9px] font-extrabold bg-violet-100 text-violet-800 border border-violet-300 px-1.5 py-0.2 rounded shrink-0">0 Jadwal</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db9')" title="Reset Data DB 9"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl9" placeholder="https://ims-oxy-db9-scheduleinb-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-violet-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl9', this)" title="Salin URL DB 9"
-                    class="absolute right-1.5 text-violet-500 hover:text-violet-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 10: Storage Upload File PDF SJ/PO/DO -->
-              <div class="cloud-db-card p-3 rounded-xl bg-rose-50/60 border border-rose-200 hover:border-rose-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="media">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-file-pdf text-rose-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-rose-950 truncate text-xs">DB 10 &mdash; Upload File PDF SJ/PO/DO</span>
-                    <span class="text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 px-1.5 py-0.2 rounded shrink-0">PDF Media</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db10')" title="Reset Data DB 10"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl10" placeholder="https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-rose-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl10', this)" title="Salin URL DB 10"
-                    class="absolute right-1.5 text-rose-500 hover:text-rose-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 11: Storage Log & Data FU Seller/BD & Feedback Chat -->
-              <div class="cloud-db-card p-3 rounded-xl bg-purple-50/60 border border-purple-200 hover:border-purple-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-comments text-purple-600 text-xs shrink-0"></i>
-                    <span class="font-bold text-purple-950 truncate text-xs">DB 11 &mdash; Feedback Inbound &amp; Chat Ticket</span>
-                    <span class="text-[9px] font-extrabold bg-purple-100 text-purple-800 border border-purple-300 px-1.5 py-0.2 rounded shrink-0">FU &amp; Chat</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db11')" title="Reset Data DB 11"
-                    class="bg-white hover:bg-purple-600 text-purple-600 hover:text-white border border-purple-200 hover:border-purple-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl11" placeholder="https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-purple-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl11', this)" title="Salin URL DB 11"
-                    class="absolute right-1.5 text-purple-500 hover:text-purple-700 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- DB 12: Template PO / Create PO & PDF Driver Supplier -->
-              <div class="cloud-db-card p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 hover:border-emerald-400 hover:shadow-xs transition duration-200 flex flex-col justify-between space-y-2" data-db-type="text">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i class="fa-solid fa-file-invoice text-emerald-700 text-xs shrink-0"></i>
-                    <span class="font-bold text-emerald-950 truncate text-xs">DB 12 &mdash; Template PO / Create PO</span>
-                    <span id="cloudDb12CountBadge" class="text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.2 rounded shrink-0">0 PO</span>
-                  </div>
-                  <button type="button" onclick="resetSpecificCloudDatabase('db12')" title="Reset Data DB 12"
-                    class="bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[10px] px-2 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                  </button>
-                </div>
-                <div class="relative flex items-center">
-                  <input type="url" id="inputCloudDbUrl12" placeholder="https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app"
-                    class="w-full pl-3 pr-8 py-2 rounded-lg border border-emerald-400/80 bg-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
-                  <button type="button" onclick="copyDbUrlToClipboard('inputCloudDbUrl12', this)" title="Salin URL DB 12"
-                    class="absolute right-1.5 text-emerald-600 hover:text-emerald-800 p-1 text-xs transition cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Action Buttons (Row 1: Simpan Konfigurasi Database) -->
-            <div class="pt-3 border-t border-slate-100">
-              <div class="flex flex-col sm:flex-row items-center gap-2.5">
-                <button type="button" id="btnSaveCloudUrl" onclick="saveCloudDbUrl()"
-                  class="w-full flex-1 bg-gradient-to-r from-[#1d236e] via-[#1a2b7e] to-[#0077d8] hover:from-[#151a54] hover:to-[#0062b3] text-white font-extrabold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-98 tracking-wide text-xs sm:text-sm">
-                  <i class="fa-solid fa-floppy-disk text-sm"></i>
-                  <span>SIMPAN KONFIGURASI DATABASE</span>
-                </button>
-                <button id="btnForceSyncCloudDbConfig" type="button" onclick="forceBidirectionalSyncAllDbs()"
-                  class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md hidden whitespace-nowrap text-xs sm:text-sm">
-                  <i class="fa-solid fa-arrows-rotate"></i> Paksa Sinkron 2 Arah (Lokal &harr; 12 DB)
-                </button>
-              </div>
-            </div>
-
-            <!-- Utilities Buttons (Row 2: Backup JSON, Restore JSON, Hapus Data DB - Proporsional di Desktop) -->
-            <div class="pt-2.5 border-t border-slate-100 text-xs">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" onclick="backupDatabaseJson()"
-                  class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/90 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98">
-                  <i class="fa-solid fa-download text-blue-600 text-xs"></i>
-                  <span>Backup JSON</span>
-                </button>
-                <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/90 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98 m-0 text-center">
-                  <i class="fa-solid fa-upload text-emerald-600 text-xs"></i>
-                  <span>Restore JSON</span>
-                  <input type="file" accept=".json" onchange="restoreDatabaseJson(event)" class="hidden">
-                </label>
-                <button type="button" onclick="clearAllQueueData()" title="Hapus Seluruh Data di DB 1 s/d DB 7"
-                  class="w-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-extrabold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-98">
-                  <i class="fa-solid fa-trash-can text-xs"></i>
-                  <span>Hapus Data DB</span>
-                </button>
-              </div>
-            </div>
-
             </div> <!-- end panelErdSyncConfig -->
           </div>
         </div>
@@ -6998,13 +6672,13 @@
   </footer>
 
   <!-- SCRIPT MODULAR APLIKASI (v1.5.7 MySQL Edition) -->
-  <script src="/core.js?v=1.5.7-mob6&r=4"></script>
+  <script src="/core.js?v=1.5.7-mob6&r=5"></script>
   <script src="/queue-seq.js?v=1.5.7-mob6&r=3"></script>
-  <script src="/db.js?v=1.5.7-mob6&r=4"></script>
+  <script src="/db.js?v=1.5.7-mob6&r=5"></script>
   <script src="/auth.js?v=1.5.7-mob6&r=3"></script>
   <script src="/ops.js?v=1.5.7-mob6&r=4"></script>
   <script src="/monitor.js?v=1.5.7-mob6&r=4"></script>
-  <script src="/export.js?v=1.5.7-mob6&r=4"></script>
+  <script src="/export.js?v=1.5.7-mob6&r=5"></script>
   <script src="/master-sku.js?v=1.5.7-mob6&r=3"></script>
   <script src="/schedule-inbound.js?v=1.5.7-mob6&r=3"></script>
   <script src="/speaker-alert.js?v=1.5.7-mob1"></script>

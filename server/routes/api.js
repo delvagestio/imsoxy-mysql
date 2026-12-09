@@ -14,7 +14,6 @@ import * as fuCtrl from '../controllers/fuController.js';
 import * as queueCtrl from '../controllers/queueController.js';
 import * as notifCtrl from '../controllers/notifController.js';
 import * as schemaCtrl from '../controllers/schemaController.js';
-import * as syncCtrl from '../controllers/syncController.js';
 import * as holidayCtrl from '../controllers/holidayController.js';
 import { findAndCleanTestData } from '../../scripts/scan-and-clean-test-data.mjs';
 import { loginRateLimiter } from '../middleware/securityMiddleware.js';
@@ -157,7 +156,12 @@ router.post('/test/cleanup', async (req, res) => {
 router.get('/database/schema', schemaCtrl.getDatabaseSchema);
 router.get('/database/tables/:tableName/preview', schemaCtrl.getTableDataPreview);
 
-router.post('/sync/firebase-to-mysql', syncCtrl.handleSyncFirebaseToMysql);
+router.post('/sync/firebase-to-mysql', (req, res) => {
+  res.status(410).json({
+    success: false,
+    message: 'Sinkronisasi Firebase RTDB telah dinonaktifkan. Aplikasi beroperasi penuh pada MySQL.'
+  });
+});
 
 router.get('/holidays', holidayCtrl.getHolidays);
 

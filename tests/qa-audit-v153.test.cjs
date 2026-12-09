@@ -486,16 +486,17 @@ runSection('7. Notifikasi Log Activity & Cluster Database Terpisah (DB 7)', () =
   const exportJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'export.js'), 'utf8');
   const authJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'auth.js'), 'utf8');
 
-  // 1. Hardcoded DB 7 Firebase URL
-  const expectedDb7Url = "https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app";
-  assert(coreJs.includes(expectedDb7Url), 'URL DB 7 terkonfigurasi di DEFAULT_MULTI_DB_URLS (public/core.js)');
-  assert(dbJs.includes(expectedDb7Url), 'URL DB 7 terdaftar di getMultiDbUrls fallback (public/db.js)');
+  // 1. Konfigurasi DB 7 bebas hardcoded firebasedatabase.app (mode MySQL)
+  assert(!coreJs.includes('firebasedatabase.app'), 'public/core.js tidak boleh menyimpan URL firebasedatabase.app');
+  assert(!dbJs.includes('firebasedatabase.app') || dbJs.includes('/firebasedatabase\\.app/i'), 'public/db.js tidak boleh menyimpan hardcoded URL firebasedatabase.app (hanya pola sanitasi)');
+  assert(coreJs.includes('db7: ""'), 'DEFAULT_MULTI_DB_URLS.db7 dikosongkan untuk mode MySQL');
+  assert(dbJs.includes('const db7 = sanitizeDbBaseUrl'), 'getMultiDbUrls menggunakan sanitizeDbBaseUrl untuk db7');
 
-  // 2. Tampilan di Menu Cloud & DB
-  assert(indexHtml.includes('id="inputCloudDbUrl7"'), 'Kartu input URL DB 7 tersedia di HTML (id="inputCloudDbUrl7")');
-  assert(indexHtml.includes('DB 7 &mdash; Log &amp; Notifikasi'), 'Judul kartu DB 7 ditampilkan di menu Cloud & DB');
-  assert(indexHtml.includes('Multi-DB Cloud Sync Settings') || indexHtml.includes('9 Cluster Split') || indexHtml.includes('7 Cluster Split') || indexHtml.includes('7 Database Split'), 'Header menu Cloud & DB menampilkan Multi-DB Cloud Sync Settings');
-  assert(indexHtml.includes("resetSpecificCloudDatabase('db7')"), 'Tombol reset spesifik DB 7 tersedia');
+  // 2. Tampilan di Menu DB MySQL & ERD (Backup & Utilitas MySQL)
+  assert(!indexHtml.includes('id="inputCloudDbUrl7"'), 'Kartu input Firebase #inputCloudDbUrl7 dihapus pada mode pure-MySQL');
+  assert(indexHtml.includes('id="panelErdSyncConfig"') && indexHtml.includes('Backup &amp; Utilitas MySQL'), 'Tab Backup & Utilitas MySQL tersedia di menu DB MySQL & ERD');
+  assert(indexHtml.includes('backupDatabaseJson()') && indexHtml.includes('restoreDatabaseJson(event)') && indexHtml.includes('clearAllQueueData()'), 'Tombol utilitas Backup JSON, Restore JSON, dan Hapus Data DB tersedia');
+  assert(indexHtml.includes('id="btnTabErdSyncConfig"'), 'Tombol tab Backup & Utilitas MySQL tersedia');
 
   // 3. UI Lonceng Notifikasi Sesuai Request
   assert(!indexHtml.includes('id="notificationBadge"') || indexHtml.includes('class="hidden'), 'Badge angka pada lonceng notifikasi dihilangkan');
@@ -531,12 +532,11 @@ runSection('8. Master SKU Gudang (DB 8, Warehouse Setup, CBM & Duplicate Replace
   const masterSkuJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'master-sku.js'), 'utf8');
   const exportJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'export.js'), 'utf8');
 
-  // 1. Hardcoded DB 8 URL & APP_VERSION konsisten
-  const expectedDb8Url = "https://ims-oxy-db8-mastersku-default-rtdb.asia-southeast1.firebasedatabase.app";
+  // 1. Konfigurasi DB 8 bebas hardcoded firebasedatabase.app & APP_VERSION konsisten
   assert(coreJs.includes('APP_VERSION = "1.5.7"') || coreJs.includes('APP_VERSION = "1.5.6"') || coreJs.includes('APP_VERSION = "1.5.5"') || coreJs.includes('APP_VERSION = "1.5.4"'), 'APP_VERSION di public/core.js terdefinisi konsisten');
-  assert(coreJs.includes(expectedDb8Url), 'URL DB 8 terkonfigurasi di DEFAULT_MULTI_DB_URLS (public/core.js)');
-  assert(dbJs.includes(expectedDb8Url), 'URL DB 8 terdaftar di getMultiDbUrls fallback (public/db.js)');
-  assert(indexHtml.includes('id="inputCloudDbUrl8"'), 'Kartu input URL DB 8 tersedia di HTML (id="inputCloudDbUrl8")');
+  assert(coreJs.includes('db8: ""'), 'DEFAULT_MULTI_DB_URLS.db8 dikosongkan untuk mode MySQL');
+  assert(dbJs.includes('const db8 = sanitizeDbBaseUrl'), 'getMultiDbUrls menggunakan sanitizeDbBaseUrl untuk db8');
+  assert(!indexHtml.includes('id="inputCloudDbUrl8"'), 'Kartu input Firebase #inputCloudDbUrl8 dihapus pada mode pure-MySQL');
 
   // 2. Submenu Warehouse Setup -> Master SKU
   assert(indexHtml.includes('id="treeWarehouseSetup"') && indexHtml.includes('Warehouse Setup'), 'Submenu Warehouse Setup tersedia di sidebar');
@@ -566,11 +566,10 @@ runSection('9. Schedule Inbound & Monitoring Kalender (DB 9, Daily/Weekly/Monthl
   const authJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'auth.js'), 'utf8');
   const scheduleJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'schedule-inbound.js'), 'utf8');
 
-  // 1. Hardcoded DB 9 URL
-  const expectedDb9Url = "https://ims-oxy-db9-scheduleinb-default-rtdb.asia-southeast1.firebasedatabase.app";
-  assert(coreJs.includes(expectedDb9Url), 'URL DB 9 terkonfigurasi di DEFAULT_MULTI_DB_URLS (public/core.js)');
-  assert(dbJs.includes(expectedDb9Url), 'URL DB 9 terdaftar di getMultiDbUrls fallback (public/db.js)');
-  assert(indexHtml.includes('id="inputCloudDbUrl9"'), 'Kartu input URL DB 9 tersedia di HTML (id="inputCloudDbUrl9")');
+  // 1. Konfigurasi DB 9 bebas hardcoded firebasedatabase.app (mode MySQL)
+  assert(coreJs.includes('db9: ""'), 'DEFAULT_MULTI_DB_URLS.db9 dikosongkan untuk mode MySQL');
+  assert(dbJs.includes('const db9 = sanitizeDbBaseUrl'), 'getMultiDbUrls menggunakan sanitizeDbBaseUrl untuk db9');
+  assert(!indexHtml.includes('id="inputCloudDbUrl9"'), 'Kartu input Firebase #inputCloudDbUrl9 dihapus pada mode pure-MySQL');
 
   // 2. Tree Dashboard Monitoring & Tree Inbound Operational
   assert(indexHtml.includes('id="treeDashboardMonitoring"') && indexHtml.includes('Dashboard Monitoring'), 'Tree Dashboard Monitoring tersedia di sidebar');

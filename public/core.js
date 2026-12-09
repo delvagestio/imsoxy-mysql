@@ -6,20 +6,20 @@
 
 const APP_VERSION = "1.5.7";
 const APP_RELEASE_VERSION = "1.5.7";
-const DEFAULT_CLOUD_DB_URL = "https://ims-oxy-db1-gate-default-rtdb.asia-southeast1.firebasedatabase.app/";
+const DEFAULT_CLOUD_DB_URL = "";
 const DEFAULT_MULTI_DB_URLS = {
-  db1: "https://ims-oxy-db1-gate-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db2: "https://ims-oxy-db2-auth-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db3: "https://ims-oxy-db3-unloading-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db4: "https://ims-oxy-db4-fotogate-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db5: "https://ims-oxy-db5-fotobongkar-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db6: "https://ims-oxy-db6-inbdtl-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db7: "https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db8: "https://ims-oxy-db8-mastersku-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db9: "https://ims-oxy-db9-scheduleinb-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db10: "https://ims-oxy-db10-uploadsjpdf-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db11: "https://ims-oxy-db11-followup-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  db12: "https://ims-oxy-db12-createpo-default-rtdb.asia-southeast1.firebasedatabase.app"
+  db1: "",
+  db2: "",
+  db3: "",
+  db4: "",
+  db5: "",
+  db6: "",
+  db7: "",
+  db8: "",
+  db9: "",
+  db10: "",
+  db11: "",
+  db12: ""
 };
 
 const DB_NAME = 'OxygenInboundLocalDB';
@@ -1667,7 +1667,7 @@ function showCustomToast(message, isSuccess = true) {
 
 window.alert = function (msg) {
   const str = String(msg || '');
-  const isErr = /gagal|ditolak|salah|tidak|kosong|wajib/i.test(str) && !/berhasil|selesai/i.test(str);
+  const isErr = /gagal|ditolak|menolak|salah|tidak|kosong|wajib|galat|error/i.test(str) && !/berhasil|selesai/i.test(str);
   showCustomToast(str, !isErr);
 };
 
@@ -2168,28 +2168,28 @@ async function pushSystemNotification({ type, title, message, icon, badgeClass, 
     }, 1200);
   }
 
-  // Simpan record spesifik asinkron ke DB 7 Firebase RTDB
+  // Simpan record spesifik asinkron ke MySQL Backend API
   try {
-    const def = (typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS) ? DEFAULT_MULTI_DB_URLS : {};
     const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : null;
-    const db7Url = cleanFirebaseUrl((urls && urls.db7) || def.db7 || "https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app");
+    const originFallback = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null') ? window.location.origin : '';
+    const db7Url = cleanFirebaseUrl((urls && urls.db7) || originFallback);
     if (db7Url) {
       fetchNoCache(`${db7Url}/oxygen_bekasi/notifications/${encodeURIComponent(newNotif.id)}.json`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newNotif)
-      }).catch(err => console.warn('DB7 save notification error:', err));
+      }).catch(err => console.warn('Notification save error:', err));
     }
   } catch (err) {
-    console.warn('Gagal push notifikasi ke DB7:', err);
+    console.warn('Gagal push notifikasi:', err);
   }
 }
 
 async function loadNotificationsFromDB7(silent = false) {
   try {
-    const def = (typeof DEFAULT_MULTI_DB_URLS === 'object' && DEFAULT_MULTI_DB_URLS) ? DEFAULT_MULTI_DB_URLS : {};
     const urls = typeof getMultiDbUrls === 'function' ? getMultiDbUrls() : null;
-    const db7Url = cleanFirebaseUrl((urls && urls.db7) || def.db7 || "https://ims-oxy-db7-notifikasi-default-rtdb.asia-southeast1.firebasedatabase.app");
+    const originFallback = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null') ? window.location.origin : '';
+    const db7Url = cleanFirebaseUrl((urls && urls.db7) || originFallback);
     if (!db7Url) return;
 
     const res = await fetchNoCache(`${db7Url}/oxygen_bekasi/notifications.json`);

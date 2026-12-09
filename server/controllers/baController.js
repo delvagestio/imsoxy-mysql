@@ -1,5 +1,112 @@
-import { query, execute, withTransaction } from '../config/database.js';
+import { query, withTransaction } from '../config/database.js';
 import { formatDateSql } from '../utils/sqlDate.js';
+import sseHub from '../sse/sseHub.js';
+
+function toSqlStr(val, fallback = null) {
+  if (val == null) return fallback;
+  if (typeof val === 'string') return val || fallback;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return fallback;
+}
+
+/**
+ * Serializes BA line photo references into a JSON array string or null for MySQL.
+ */
+export function serializeBaFotoBarang(raw) {
+  if (raw == null) return null;
+  if (Array.isArray(raw)) {
+    const list = raw.map(x => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
+    return list.length > 0 ? JSON.stringify(list) : null;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          const list = parsed.map(x => (typeof x === 'string' ? x.trim() : '')).filter(Boolean);
+          return list.length > 0 ? JSON.stringify(list) : null;
+        }
+      } catch {
+        // Fallback to wrapping raw string as single-element JSON array
+      }
+    }
+    return JSON.stringify([trimmed]);
+  }
+  return null;
+}
+
+/**
+ * Parses stored BA line photo column values into a normalized string array.
+ */
+export function parseBaFotoBarang(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+        }
+      } catch {
+        // Fallback to wrapping raw string as single-element array
+      }
+    }
+    return [trimmed];
+  }
+  return [];
+}
+
+function formatBaLine(l) {
+  return {
+    noSj: l.no_sj,
+    sku: l.sku,
+    namaBarang: l.nama_barang,
+    varian: l.varian || '',
+    qtyPcs: Number(l.qty_pcs) || 0,
+    qtySuratJalan: Number(l.qty_surat_jalan) || 0,
+    qtyFisik: Number(l.qty_fisik) || 0,
+    selisih: Number(l.selisih) || 0,
+    kondisiBarang: l.kondisi_barang || '',
+    kategoriTolakan: l.kategori_tolakan || '',
+    keterangan: l.keterangan || '',
+    fotoBarang: parseBaFotoBarang(l.foto_barang)
+  };
+}
+
+function formatBaArmada(a) {
+  return {
+    id: a.inbound_id,
+    gateInId: a.inbound_id,
+    noAntrian: a.no_antrian,
+    noPolisi: a.no_polisi,
+    namaDriver: a.nama_driver
+  };
+}
+
+function formatBaDocument(d, lines, armada) {
+  return {
+    id: d.id,
+    namaSupplier: d.nama_supplier,
+    tanggal: d.tanggal,
+    tipeKunjungan: d.tipe_kunjungan,
+    leaderInbound: d.leader_inbound || '',
+    picInbound: d.pic_inbound ? d.pic_inbound.split(',').map(s => s.trim()) : [],
+    schemaVersion: d.schema_version || 2,
+    createdBy: d.created_by || '',
+    createdAtMs: Number(d.created_at_ms) || undefined,
+    updatedBy: d.updated_by || '',
+    updatedAtMs: Number(d.updated_at_ms) || undefined,
+    lines,
+    armada
+  };
+}
 
 export async function getAllBa(req, res) {
   try {
@@ -17,48 +124,18 @@ export async function getAllBa(req, res) {
     const linesByDoc = new Map();
     for (const l of lines) {
       if (!linesByDoc.has(l.ba_document_id)) linesByDoc.set(l.ba_document_id, []);
-      linesByDoc.get(l.ba_document_id).push({
-        noSj: l.no_sj,
-        sku: l.sku,
-        namaBarang: l.nama_barang,
-        varian: l.varian || '',
-        qtyPcs: Number(l.qty_pcs) || 0,
-        qtySuratJalan: Number(l.qty_surat_jalan) || 0,
-        qtyFisik: Number(l.qty_fisik) || 0,
-        selisih: Number(l.selisih) || 0,
-        kondisiBarang: l.kondisi_barang || '',
-        kategoriTolakan: l.kategori_tolakan || '',
-        keterangan: l.keterangan || '',
-        fotoBarang: l.foto_barang || ''
-      });
+      linesByDoc.get(l.ba_document_id).push(formatBaLine(l));
     }
 
     const armadaByDoc = new Map();
     for (const a of armada) {
       if (!armadaByDoc.has(a.ba_document_id)) armadaByDoc.set(a.ba_document_id, []);
-      armadaByDoc.get(a.ba_document_id).push({
-        id: a.inbound_id,
-        noAntrian: a.no_antrian,
-        noPolisi: a.no_polisi,
-        namaDriver: a.nama_driver
-      });
+      armadaByDoc.get(a.ba_document_id).push(formatBaArmada(a));
     }
 
-    const formatted = docs.map(d => ({
-      id: d.id,
-      namaSupplier: d.nama_supplier,
-      tanggal: d.tanggal,
-      tipeKunjungan: d.tipe_kunjungan,
-      leaderInbound: d.leader_inbound || '',
-      picInbound: d.pic_inbound ? d.pic_inbound.split(',').map(s => s.trim()) : [],
-      schemaVersion: d.schema_version || 2,
-      createdBy: d.created_by || '',
-      createdAtMs: Number(d.created_at_ms) || undefined,
-      updatedBy: d.updated_by || '',
-      updatedAtMs: Number(d.updated_at_ms) || undefined,
-      lines: linesByDoc.get(d.id) || [],
-      armada: armadaByDoc.get(d.id) || []
-    }));
+    const formatted = docs.map(d =>
+      formatBaDocument(d, linesByDoc.get(d.id) || [], armadaByDoc.get(d.id) || [])
+    );
 
     res.json({ success: true, data: formatted });
   } catch (err) {
@@ -82,39 +159,7 @@ export async function getSingleBa(req, res) {
 
     res.json({
       success: true,
-      data: {
-        id: d.id,
-        namaSupplier: d.nama_supplier,
-        tanggal: d.tanggal,
-        tipeKunjungan: d.tipe_kunjungan,
-        leaderInbound: d.leader_inbound || '',
-        picInbound: d.pic_inbound ? d.pic_inbound.split(',').map(s => s.trim()) : [],
-        schemaVersion: d.schema_version || 2,
-        createdBy: d.created_by || '',
-        createdAtMs: Number(d.created_at_ms) || undefined,
-        updatedBy: d.updated_by || '',
-        updatedAtMs: Number(d.updated_at_ms) || undefined,
-        lines: lines.map(l => ({
-          noSj: l.no_sj,
-          sku: l.sku,
-          namaBarang: l.nama_barang,
-          varian: l.varian || '',
-          qtyPcs: Number(l.qty_pcs) || 0,
-          qtySuratJalan: Number(l.qty_surat_jalan) || 0,
-          qtyFisik: Number(l.qty_fisik) || 0,
-          selisih: Number(l.selisih) || 0,
-          kondisiBarang: l.kondisi_barang || '',
-          kategoriTolakan: l.kategori_tolakan || '',
-          keterangan: l.keterangan || '',
-          fotoBarang: l.foto_barang || ''
-        })),
-        armada: armada.map(a => ({
-          id: a.inbound_id,
-          noAntrian: a.no_antrian,
-          noPolisi: a.no_polisi,
-          namaDriver: a.nama_driver
-        }))
-      }
+      data: formatBaDocument(d, lines.map(formatBaLine), armada.map(formatBaArmada))
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -124,13 +169,17 @@ export async function getSingleBa(req, res) {
 export async function saveBa(req, res) {
   try {
     const ba = req.body;
-    if (!ba.id) {
+    const baId = toSqlStr(ba?.id);
+    if (!baId) {
       return res.status(400).json({ success: false, message: 'ID Dokumen BA wajib diisi' });
     }
 
     const now = Date.now();
-    const createdAtMs = ba.createdAtMs || now;
-    const updatedAtMs = ba.updatedAtMs || now;
+    const createdAtMs = Number(ba.createdAtMs) || now;
+    const updatedAtMs = Number(ba.updatedAtMs) || now;
+    const picInboundStr = Array.isArray(ba.picInbound)
+      ? (ba.picInbound.map(x => (typeof x === 'string' ? x.trim() : '')).filter(Boolean).join(', ') || null)
+      : toSqlStr(ba.picInbound);
 
     await withTransaction(async (conn) => {
       // 1. Simpan Header Dokumen
@@ -150,22 +199,22 @@ export async function saveBa(req, res) {
           updated_by = VALUES(updated_by),
           updated_at_ms = VALUES(updated_at_ms)`,
         [
-          ba.id,
-          ba.namaSupplier || '-',
-          formatDateSql(ba.tanggal) || ba.tanggal,
-          ba.tipeKunjungan || 'Inbound Normal',
-          ba.leaderInbound || null,
-          Array.isArray(ba.picInbound) ? ba.picInbound.join(', ') : ba.picInbound || null,
-          ba.schemaVersion || 2,
-          ba.createdBy || null,
+          baId,
+          toSqlStr(ba.namaSupplier, '-'),
+          toSqlStr(formatDateSql(ba.tanggal) || ba.tanggal),
+          toSqlStr(ba.tipeKunjungan, 'Inbound Normal'),
+          toSqlStr(ba.leaderInbound),
+          picInboundStr,
+          Number(ba.schemaVersion) || 2,
+          toSqlStr(ba.createdBy),
           createdAtMs,
-          ba.updatedBy || null,
+          toSqlStr(ba.updatedBy),
           updatedAtMs
         ]
       );
 
       // 2. Refresh Lines (Chunked multi-row batch insert)
-      await conn.execute('DELETE FROM ba_document_lines WHERE ba_document_id = ?', [ba.id]);
+      await conn.execute('DELETE FROM ba_document_lines WHERE ba_document_id = ?', [baId]);
       const validLines = Array.isArray(ba.lines) ? ba.lines.filter(Boolean) : [];
       const LINE_CHUNK_SIZE = 250;
       for (let offset = 0; offset < validLines.length; offset += LINE_CHUNK_SIZE) {
@@ -174,19 +223,19 @@ export async function saveBa(req, res) {
         const flatParams = [];
         for (const l of chunk) {
           flatParams.push(
-            ba.id,
-            l.noSj || '-',
-            l.sku || '-',
-            l.namaBarang || '-',
-            l.varian || null,
+            baId,
+            toSqlStr(l.noSj, '-'),
+            toSqlStr(l.sku, '-'),
+            toSqlStr(l.namaBarang, '-'),
+            toSqlStr(l.varian),
             parseInt(l.qtyPcs, 10) || 0,
             parseInt(l.qtySuratJalan, 10) || 0,
             parseInt(l.qtyFisik, 10) || 0,
             parseInt(l.selisih, 10) || 0,
-            l.kondisiBarang || null,
-            l.kategoriTolakan || null,
-            l.keterangan || null,
-            l.fotoBarang || null
+            toSqlStr(l.kondisiBarang),
+            toSqlStr(l.kategoriTolakan),
+            toSqlStr(l.keterangan),
+            serializeBaFotoBarang(l.fotoBarang)
           );
         }
         await conn.query(
@@ -200,7 +249,7 @@ export async function saveBa(req, res) {
       }
 
       // 3. Refresh Armada (Chunked multi-row batch insert)
-      await conn.execute('DELETE FROM ba_document_armada WHERE ba_document_id = ?', [ba.id]);
+      await conn.execute('DELETE FROM ba_document_armada WHERE ba_document_id = ?', [baId]);
       const validArmada = Array.isArray(ba.armada) ? ba.armada.filter(Boolean) : [];
       const ARMADA_CHUNK_SIZE = 250;
       for (let offset = 0; offset < validArmada.length; offset += ARMADA_CHUNK_SIZE) {
@@ -209,11 +258,11 @@ export async function saveBa(req, res) {
         const flatParams = [];
         for (const arm of chunk) {
           flatParams.push(
-            ba.id,
-            arm.id || null,
-            arm.noAntrian || null,
-            arm.noPolisi || null,
-            arm.namaDriver || null
+            baId,
+            toSqlStr(arm.gateInId || arm.id),
+            toSqlStr(arm.noAntrian),
+            toSqlStr(arm.noPolisi),
+            toSqlStr(arm.namaDriver)
           );
         }
         await conn.query(
@@ -224,7 +273,9 @@ export async function saveBa(req, res) {
       }
     });
 
-    res.json({ success: true, message: 'Dokumen BA berhasil disimpan', id: ba.id });
+    await sseHub.broadcast({ detailsUpdatedAt: updatedAtMs, lastRecordId: baId, lastAction: 'BA_DOCUMENT_SAVE' }).catch(() => null);
+
+    res.json({ success: true, message: 'Dokumen BA berhasil disimpan', id: baId });
   } catch (err) {
     console.error('Error saveBa:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -233,12 +284,13 @@ export async function saveBa(req, res) {
 
 export async function deleteBa(req, res) {
   try {
-    const { id } = req.params;
+    const id = toSqlStr(req.params?.id);
     await withTransaction(async (conn) => {
       await conn.execute('DELETE FROM ba_document_lines WHERE ba_document_id = ?', [id]);
       await conn.execute('DELETE FROM ba_document_armada WHERE ba_document_id = ?', [id]);
       await conn.execute('DELETE FROM ba_documents WHERE id = ?', [id]);
     });
+    await sseHub.broadcast({ detailsUpdatedAt: Date.now(), lastRecordId: id, lastAction: 'BA_DOCUMENT_DELETE' }).catch(() => null);
     res.json({ success: true, message: 'Dokumen BA berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

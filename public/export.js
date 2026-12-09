@@ -1719,7 +1719,7 @@ async function handleDeleteSingleBaInboundRecord(baId) {
   if (!doc) return;
   const confirmed = await showCustomConfirm({
     title: 'Hapus Permanen Dokumen BA Inbound',
-    message: `Yakin ingin MENGHAPUS dokumen BA Inbound "${doc.namaSupplier}" tanggal ${doc.tanggal} secara permanen dari Cloud Database (DB 6)?\nSeluruh detail SKU dan foto pada dokumen ini akan hilang.`,
+    message: `Yakin ingin MENGHAPUS dokumen BA Inbound "${doc.namaSupplier}" tanggal ${doc.tanggal} secara permanen dari Database MySQL?\nSeluruh detail SKU dan foto pada dokumen ini akan hilang.`,
     confirmText: 'Ya, Hapus Permanen',
     cancelText: 'Batal',
     isDanger: true
@@ -1757,7 +1757,7 @@ async function handleExecuteBulkDeleteBaInboundClick() {
   }
   const confirmed = await showCustomConfirm({
     title: 'Hapus Permanen Dokumen BA Terpilih',
-    message: `Yakin ingin MENGHAPUS ${ids.length} DOKUMEN BA INBOUND terpilih secara permanen dari Cloud Database (DB 6)?\nSeluruh detail SKU dan foto pada dokumen-dokumen tersebut akan hilang.`,
+    message: `Yakin ingin MENGHAPUS ${ids.length} DOKUMEN BA INBOUND terpilih secara permanen dari Database MySQL?\nSeluruh detail SKU dan foto pada dokumen-dokumen tersebut akan hilang.`,
     confirmText: 'Ya, Hapus Permanen',
     cancelText: 'Batal',
     isDanger: true

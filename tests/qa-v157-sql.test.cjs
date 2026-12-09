@@ -139,17 +139,19 @@ test('Zero crypto-engine.js, zero OxyCrypto, dan zero modal/banner khusus RTDB d
   });
 });
 
-test('MySQL ERD Explorer (#viewCloudDb, #modalTablePreview) & DB12 12-Cluster Config utuh', () => {
+test('MySQL ERD Explorer (#viewCloudDb, #modalTablePreview) & Pure-MySQL Config utuh', () => {
   const erdIds = [
     'viewCloudDb', 'erdDbNameText', 'btnRefreshErdSchema', 'erdTotalTablesCount',
     'erdTotalRowsCount', 'erdTotalSizeFormatted', 'erdHostPortText',
     'btnTabErdDiagram', 'btnTabErdTables', 'btnTabErdSyncConfig',
     'panelErdDiagram', 'erdVisualContainer', 'panelErdTables', 'erdTableSearchInput',
-    'erdTableListBody', 'panelErdSyncConfig', 'modalTablePreview', 'inputCloudDbUrl12'
+    'erdTableListBody', 'panelErdSyncConfig', 'modalTablePreview'
   ];
   erdIds.forEach(id => {
     assert(indexHtml.includes(`id="${id}"`), `Elemen MySQL ERD Explorer #${id} wajib tetap ada di index.html`);
   });
+  assert(!indexHtml.includes('id="inputCloudDbUrl12"'), 'Kartu input Firebase #inputCloudDbUrl12 dihapus pada mode pure-MySQL');
+  assert(indexHtml.includes('Backup &amp; Utilitas MySQL'), 'Tab Backup & Utilitas MySQL wajib tersedia di index.html');
 
   assert(dbJs.includes('function detectMysqlBackend') || dbJs.includes('async function detectMysqlBackend'), 'detectMysqlBackend wajib ada di db.js');
   assert(dbJs.includes('window.isMysqlMode') || dbJs.includes('let isMysqlMode') || dbJs.includes('function isMysqlMode'), 'isMysqlMode wajib ada di db.js');
@@ -160,8 +162,8 @@ test('MySQL ERD Explorer (#viewCloudDb, #modalTablePreview) & DB12 12-Cluster Co
   assert(dbJs.includes('Surat Jalan & Template PO'), 'DOMAIN_STYLES di db.js wajib memuat Surat Jalan & Template PO');
   assert(authJs.includes("clouddb:") && authJs.includes('loadDatabaseSchemaAndErd'), 'auth.js wajib mempertahankan tab clouddb -> loadDatabaseSchemaAndErd');
 
-  assert(coreJs.includes(EXPECTED_DB12_URL), 'DEFAULT_MULTI_DB_URLS.db12 wajib ada di core.js');
-  assert(dbJs.includes(EXPECTED_DB12_URL), 'Fallback db12 wajib ada di db.js');
+  assert(coreJs.includes('db12: ""') && !coreJs.includes('firebasedatabase.app'), 'DEFAULT_MULTI_DB_URLS.db12 wajib kosong dan bebas firebasedatabase.app di core.js');
+  assert(dbJs.includes('const db12 = sanitizeDbBaseUrl'), 'db.js wajib menggunakan sanitizeDbBaseUrl untuk db12');
   assert(dbJs.includes('createPoUpdatedAt'), 'db.js wajib memantau createPoUpdatedAt');
   assert(syncScriptJs.includes(EXPECTED_DB12_URL) && syncScriptJs.includes('inbound_po_templates'), 'scripts/sync-firebase-to-mysql.js wajib mendukung cluster db12 & inbound_po_templates');
 });
