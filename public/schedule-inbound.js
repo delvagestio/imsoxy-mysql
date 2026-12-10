@@ -6935,10 +6935,57 @@ function selectCreatePoQuickNomor(val) {
   updateCreatePoInfoSummaryMobile();
 }
 
+function resolveScheduleKeteranganText(sched) {
+  if (!sched || typeof sched !== 'object') return '-';
+  const raw = String(sched.keterangan || sched.catatan || '').trim();
+  return raw || '-';
+}
+
+function findLinkedScheduleForPoRecord(poRecord) {
+  if (!poRecord || typeof poRecord !== 'object') return null;
+  const schedules = Array.isArray(scheduleInboundRecords) ? scheduleInboundRecords : [];
+  if (schedules.length === 0) return null;
+
+  const schedId = String(poRecord.scheduleId || '').trim();
+  if (schedId) {
+    const byId = schedules.find(s => s && String(s.id || '').trim() === schedId);
+    if (byId) return byId;
+  }
+
+  const targetNum = String(poRecord.nomorPoAsn || poRecord.nomorPo || poRecord.nomorIn || '').trim().toUpperCase();
+  if (!targetNum) return null;
+
+  return schedules.find(s => {
+    if (!s) return false;
+    const nums = [];
+    if (Array.isArray(s.listNomorIn)) nums.push(...s.listNomorIn);
+    if (Array.isArray(s.listNomorPo)) nums.push(...s.listNomorPo);
+    if (s.nomorIn) nums.push(...String(s.nomorIn).split(','));
+    if (s.nomorPo) nums.push(...String(s.nomorPo).split(','));
+    return nums.some(n => String(n || '').trim().toUpperCase() === targetNum);
+  }) || null;
+}
+
+function resolveCreatePoInvoiceNote(poRecord) {
+  if (poRecord && typeof poRecord === 'object') {
+    const explicit = [poRecord.keteranganNoInvoice, poRecord.noInvoice, poRecord.catatan]
+      .map(v => String(v || '').trim())
+      .find(Boolean);
+    if (explicit) return explicit;
+  }
+  const linkedSched = findLinkedScheduleForPoRecord(poRecord);
+  if (linkedSched) {
+    return resolveScheduleKeteranganText(linkedSched);
+  }
+  return '-';
+}
+
 function handleCreatePoScheduleSelect(scheduleId) {
   const id = String(scheduleId || '').trim();
   const sched = (Array.isArray(scheduleInboundRecords) ? scheduleInboundRecords : []).find(s => s && String(s.id) === id);
+  const notesInput = getEl('createPoInputCatatan');
   if (!sched) {
+    if (notesInput) notesInput.value = '-';
     renderCreatePoQuickNomorTags(null);
     updateCreatePoInfoSummaryMobile();
     return;
@@ -6954,6 +7001,7 @@ function handleCreatePoScheduleSelect(scheduleId) {
   if (dateInput && (sched.tanggalKedatangan || sched.tanggalPoRelease)) {
     dateInput.value = sched.tanggalKedatangan || sched.tanggalPoRelease;
   }
+  if (notesInput) notesInput.value = resolveScheduleKeteranganText(sched);
 
   const firstAsn = Array.isArray(sched.listNomorIn) && sched.listNomorIn.length
     ? sched.listNomorIn[0]
@@ -7007,7 +7055,7 @@ function openCreatePoModal(prefill = null, editPoId = '') {
       if (brandInput) brandInput.value = existing.namaBrand || '';
       if (dateInput) dateInput.value = existing.tanggalPo || existing.tanggalKedatangan || today;
       if (nomorInput) nomorInput.value = existing.nomorPoAsn || '';
-      if (notesInput) notesInput.value = existing.catatan || '';
+      if (notesInput) notesInput.value = resolveCreatePoInvoiceNote(existing);
       createPoDraftItems = Array.isArray(existing.items) ? existing.items.map((it, idx) => ({ ...it, rowNumber: idx + 1 })) : [];
       const linkedSched = existing.scheduleId
         ? (Array.isArray(scheduleInboundRecords) ? scheduleInboundRecords : []).find(s => s && String(s.id) === String(existing.scheduleId))
@@ -7017,16 +7065,18 @@ function openCreatePoModal(prefill = null, editPoId = '') {
   } else {
     if (modalTitle) modalTitle.textContent = 'Buat Surat Jalan Baru';
     const schedId = prefill && prefill.scheduleId ? prefill.scheduleId : '';
+    const prefillCatatan = prefill && typeof prefill.catatan === 'string' ? prefill.catatan.trim() : '';
     populateCreatePoScheduleDropdown(schedId);
 
     if (ptInput) ptInput.value = (prefill && prefill.namaPtSupplier) || '';
     if (brandInput) brandInput.value = (prefill && prefill.namaBrand) || '';
     if (dateInput) dateInput.value = (prefill && (prefill.tanggalKedatangan || prefill.tanggalPo)) || today;
     if (nomorInput) nomorInput.value = (prefill && prefill.nomorPoAsn) || '';
-    if (notesInput) notesInput.value = (prefill && prefill.catatan) || '';
+    if (notesInput) notesInput.value = prefillCatatan || '-';
 
     if (schedId) {
       handleCreatePoScheduleSelect(schedId);
+      if (notesInput && prefillCatatan) notesInput.value = prefillCatatan;
     } else if (prefill && (Array.isArray(prefill.listNomorIn) || Array.isArray(prefill.listNomorPo))) {
       renderCreatePoQuickNomorTags(prefill);
     } else {
@@ -7077,6 +7127,7 @@ function openCreatePoFromSchedule(scheduleId) {
     namaBrand: sched.namaBrand || '',
     tanggalKedatangan: sched.tanggalKedatangan || sched.tanggalPoRelease || '',
     nomorPoAsn: firstAsn || firstPo || '',
+    catatan: resolveScheduleKeteranganText(sched),
     listNomorIn: sched.listNomorIn || [],
     listNomorPo: sched.listNomorPo || []
   });
@@ -7087,6 +7138,7 @@ function openCreatePoFromScheduleFormModal(formMode = 'input') {
   const ptVal = getEl(isEdit ? 'inputEditModalPtSupplier' : 'inputSchedulePtSupplier')?.value?.trim() || '';
   const brandVal = getEl(isEdit ? 'inputEditModalNamaBrand' : 'inputScheduleNamaBrand')?.value?.trim() || '';
   const dateVal = getEl(isEdit ? 'inputEditModalTanggalKedatangan' : 'inputScheduleTanggalKedatangan')?.value?.trim() || '';
+  const ketVal = getEl(isEdit ? 'editModalKeterangan' : 'inputScheduleKeterangan')?.value?.trim() || '';
 
   const asnList = isEdit
     ? (typeof editModalAsnInList !== 'undefined' && Array.isArray(editModalAsnInList) ? [...editModalAsnInList] : [])
@@ -7108,6 +7160,7 @@ function openCreatePoFromScheduleFormModal(formMode = 'input') {
     namaPtSupplier: ptVal,
     namaBrand: brandVal,
     tanggalKedatangan: dateVal,
+    catatan: ketVal || '-',
     nomorPoAsn: asnList[0] || poList[0] || '',
     listNomorIn: asnList,
     listNomorPo: poList
@@ -7122,7 +7175,7 @@ async function handleSaveCreatePoSubmit(event) {
   const brand = getEl('createPoInputNamaBrand')?.value?.trim().toUpperCase() || '';
   const tanggalPo = getEl('createPoInputTanggal')?.value?.trim() || '';
   const nomorPoAsn = getEl('createPoInputNomorPoAsn')?.value?.trim().toUpperCase() || '';
-  const catatan = getEl('createPoInputCatatan')?.value?.trim() || '';
+  const catatan = getEl('createPoInputCatatan')?.value?.trim() || '-';
 
   if (!nomorPoAsn) {
     alert('Nomor PO / ASN wajib diisi!');
@@ -7551,6 +7604,7 @@ function buildCreatePoPdfDoc(poRecord) {
   const formattedDate = formatPoPdfBannerDate(poRecord.tanggalPo || poRecord.tanggalKedatangan || '');
   const ptSupplier = String(poRecord.namaPtSupplier || '-').trim().toUpperCase();
   const brandName = String(poRecord.namaBrand || '-').trim();
+  const invoiceNote = resolveCreatePoInvoiceNote(poRecord);
   const items = Array.isArray(poRecord.items) ? poRecord.items : [];
   const totalQty = items.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
 
@@ -7598,7 +7652,23 @@ function buildCreatePoPdfDoc(poRecord) {
   const supBoxX = 112;
   const supBoxY = marginT + 7.5;
   const supBoxW = pageW - marginR - supBoxX; // 88mm
-  const supBoxH = 26.5;
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(9.2);
+  const wrappedSupplier = pdf.splitTextToSize(ptSupplier, supBoxW - 7).slice(0, 2);
+
+  const brandOffsetY = wrappedSupplier.length > 1 ? supBoxY + 18.2 : supBoxY + 14.8;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8);
+  const wrappedBrand = pdf.splitTextToSize(`Brand : ${brandName}`, supBoxW - 7).slice(0, 1);
+
+  const invoiceOffsetY = brandOffsetY + 4.6;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.5);
+  const wrappedInvoice = pdf.splitTextToSize(`No. Invoice : ${invoiceNote}`, supBoxW - 7).slice(0, 2);
+
+  const invoiceBottomY = invoiceOffsetY + (wrappedInvoice.length > 1 ? 3.6 : 0) + 3.4;
+  const supBoxH = Math.max(26.5, invoiceBottomY - supBoxY);
 
   pdf.setFillColor(248, 250, 252);
   pdf.setDrawColor(180, 194, 212);
@@ -7613,18 +7683,20 @@ function buildCreatePoPdfDoc(poRecord) {
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(9.2);
   pdf.setTextColor(15, 23, 42);
-  const wrappedSupplier = pdf.splitTextToSize(ptSupplier, supBoxW - 7).slice(0, 2);
-  pdf.text(wrappedSupplier, supBoxX + 3.5, supBoxY + 10.5);
+  pdf.text(wrappedSupplier, supBoxX + 3.5, supBoxY + 9.8);
 
-  const brandOffsetY = wrappedSupplier.length > 1 ? supBoxY + 21.5 : supBoxY + 17.5;
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(8);
   pdf.setTextColor(0, 119, 216);
-  const wrappedBrand = pdf.splitTextToSize(`Brand : ${brandName}`, supBoxW - 7).slice(0, 1);
   pdf.text(wrappedBrand, supBoxX + 3.5, brandOffsetY);
 
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(51, 65, 85);
+  pdf.text(wrappedInvoice, supBoxX + 3.5, invoiceOffsetY);
+
   // ---------- 2. BANNER INFORMASI PO / ASN (BAWAH HEADER ATAS) ----------
-  const bannerY = marginT + 37.5;
+  const bannerY = Math.max(marginT + 37.5, supBoxY + supBoxH + 2.5);
   const bannerH = 7.5;
   pdf.setFillColor(29, 35, 110); // #1d236e
   pdf.rect(marginL, bannerY, contentW, bannerH, 'F');
@@ -8474,6 +8546,7 @@ if (typeof window !== 'undefined') {
   window.resetCreatePoFilters = resetCreatePoFilters;
   window.toggleCreatePoDocDetail = toggleCreatePoDocDetail;
   window.renderCreatePoSection = renderCreatePoSection;
+  window.resolveCreatePoInvoiceNote = resolveCreatePoInvoiceNote;
   window.buildCreatePoPdfDoc = buildCreatePoPdfDoc;
   window.previewCreatePoPdf = previewCreatePoPdf;
   window.closeCreatePoPdfPreviewModal = closeCreatePoPdfPreviewModal;

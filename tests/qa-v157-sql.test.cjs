@@ -458,6 +458,49 @@ test('Generator PDF Surat Jalan (buildCreatePoPdfDoc): RECEIVING (ASN), kolom CH
   assert.strictEqual(multiPageTableTest.totalPages, 2);
   const page2WithRowsHasBanner = (multiPageTableTest.pageTexts[2] || []).some(t => t.includes('NO. PO / ASN : IN26111400123'));
   assert.strictEqual(page2WithRowsHasBanner, true, 'Halaman 2 yang memiliki baris SKU wajib mencetak strip NO. PO / ASN');
+
+  // Verifikasi Keterangan / No. Invoice pada buildCreatePoPdfDoc:
+  // 1) Tidak terkoneksi schedule & catatan kosong -> No. Invoice : -
+  assert((orphanSigTest.pageTexts[1] || []).some(t => t.includes('No. Invoice : -')), 'PDF wajib mencetak No. Invoice : - bila tidak terkoneksi jadwal');
+
+  // 2) Terkoneksi ke Schedule Inbound -> ambil dari keterangan jadwal
+  vm.runInContext(`
+    scheduleInboundRecords = [{
+      id: 'SCH-INV-1',
+      nomorIn: 'IN26111400999',
+      keterangan: 'INV-2026/12/001'
+    }];
+  `, sandbox);
+  const linkedPageTexts = [];
+  const savedTextFn = sandbox.jspdf.jsPDF.prototype.text;
+  sandbox.jspdf.jsPDF.prototype.text = function (txt) {
+    linkedPageTexts.push(Array.isArray(txt) ? txt.join(' ') : String(txt));
+  };
+  sandbox.buildCreatePoPdfDoc({
+    id: 'PO-TEST-02',
+    scheduleId: 'SCH-INV-1',
+    nomorPoAsn: 'IN26111400999',
+    tanggalPo: '2026-11-14',
+    namaPtSupplier: 'PT PARAMA GLOBAL INSPIRA',
+    namaBrand: 'SKINTIFIC',
+    items: [{ skuProduk: '72409052122', skuDeskripsi: 'Skintific Gel', skuVarian: '30g', qty: 10 }]
+  });
+  assert(linkedPageTexts.some(t => t.includes('No. Invoice : INV-2026/12/001')), 'PDF wajib mengambil No. Invoice dari Keterangan Schedule Inbound');
+
+  // 3) Edit manual pada catatan meng-override Keterangan Schedule Inbound
+  linkedPageTexts.length = 0;
+  sandbox.buildCreatePoPdfDoc({
+    id: 'PO-TEST-03',
+    scheduleId: 'SCH-INV-1',
+    nomorPoAsn: 'IN26111400999',
+    tanggalPo: '2026-11-14',
+    namaPtSupplier: 'PT PARAMA GLOBAL INSPIRA',
+    namaBrand: 'SKINTIFIC',
+    catatan: 'INV-MANUAL-888',
+    items: [{ skuProduk: '72409052122', skuDeskripsi: 'Skintific Gel', skuVarian: '30g', qty: 10 }]
+  });
+  assert(linkedPageTexts.some(t => t.includes('No. Invoice : INV-MANUAL-888')), 'PDF wajib memprioritaskan No. Invoice yang diedit manual');
+  sandbox.jspdf.jsPDF.prototype.text = savedTextFn;
 });
 
 test('PDF Preview Modal Surat Jalan (previewCreatePoPdf & closeCreatePoPdfPreviewModal) & engine MySQL DB12 di db.js', () => {

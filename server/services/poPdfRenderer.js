@@ -76,6 +76,7 @@ export function renderPoTemplatePdf(poRecord) {
     tanggalKedatangan: poRecord?.tanggalKedatangan || poRecord?.tanggalPo || '',
     namaPtSupplier: poRecord?.namaPtSupplier || '',
     namaBrand: poRecord?.namaBrand || '',
+    keteranganNoInvoice: String(poRecord?.keteranganNoInvoice || poRecord?.noInvoice || poRecord?.catatan || '').trim() || '-',
     warehouse: poRecord?.warehouse || 'WH BEKASI',
     totalSkuLines: Number(poRecord?.totalSkuLines) || items.length,
     totalQty: Number(poRecord?.totalQty) || items.reduce((s, it) => s + (Number(it.qty) || 0), 0),
@@ -110,12 +111,13 @@ export function renderPoTemplatePdf(poRecord) {
     drawText(cmds, 'F1', 9, 310, 760, `Tanggal Kedatangan : ${canonicalMeta.tanggalKedatangan || '-'}`);
     drawText(cmds, 'F2', 9, 40, 745, `Supplier     : ${truncateText(canonicalMeta.namaPtSupplier, 34)}`);
     drawText(cmds, 'F1', 9, 310, 745, `Brand / No. IN     : ${truncateText(canonicalMeta.namaBrand || '-', 18)} / ${truncateText(canonicalMeta.nomorIn || '-', 14)}`);
-    drawText(cmds, 'F1', 9, 40, 730, `Total SKU    : ${canonicalMeta.totalSkuLines} baris`);
-    drawText(cmds, 'F1', 9, 310, 730, `Total Qty          : ${canonicalMeta.totalQty} pcs`);
-    drawLine(cmds, 40, 720, 555, 720);
+    drawText(cmds, 'F1', 9, 40, 730, `No. Invoice  : ${truncateText(canonicalMeta.keteranganNoInvoice, 68)}`);
+    drawText(cmds, 'F1', 9, 40, 715, `Total SKU    : ${canonicalMeta.totalSkuLines} baris`);
+    drawText(cmds, 'F1', 9, 310, 715, `Total Qty          : ${canonicalMeta.totalQty} pcs`);
+    drawLine(cmds, 40, 705, 555, 705);
 
     // Table Header
-    let y = 702;
+    let y = 687;
     drawText(cmds, 'F2', 8.5, 42, y, 'NO');
     drawText(cmds, 'F2', 8.5, 68, y, 'KODE SKU');
     drawText(cmds, 'F2', 8.5, 165, y, 'DESKRIPSI BARANG');

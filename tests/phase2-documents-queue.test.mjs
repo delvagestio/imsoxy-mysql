@@ -17,6 +17,7 @@ import {
   buildTicketDiscussionDetail,
   formatQueueRow,
 } from '../server/controllers/queueController.js';
+import { renderPoTemplatePdf } from '../server/services/poPdfRenderer.js';
 
 after(async () => {
   await pool.end().catch(() => {});
@@ -247,4 +248,27 @@ test('Detail tiket diskusi menyertakan nomor tiket, riwayat terurut, dan status 
   assert.equal(detail.messages.length, 2);
   assert.equal(detail.messages[0].eventType, 'CREATE_TICKET');
   assert.equal(detail.messages[1].eventType, 'CLOSE_TICKET');
+});
+
+test('renderPoTemplatePdf menyertakan No. Invoice dari catatan atau default "-" saat kosong', () => {
+  const defaultPdf = renderPoTemplatePdf({
+    id: 'PO-SRV-1',
+    nomorPoAsn: 'IN-2026-001',
+    namaPtSupplier: 'PT GLOBAL',
+    namaBrand: 'PURBASARI',
+    items: [{ skuProduk: 'SKU-1', skuDeskripsi: 'Lulur', skuVarian: '100g', qty: 12 }],
+  });
+  const defaultText = defaultPdf.pdfBuffer.toString('utf8');
+  assert.ok(defaultText.includes('No. Invoice  : -'));
+
+  const customPdf = renderPoTemplatePdf({
+    id: 'PO-SRV-2',
+    nomorPoAsn: 'IN-2026-002',
+    namaPtSupplier: 'PT GLOBAL',
+    namaBrand: 'PURBASARI',
+    keteranganNoInvoice: 'INV-9988/XII/2026',
+    items: [{ skuProduk: 'SKU-1', skuDeskripsi: 'Lulur', skuVarian: '100g', qty: 12 }],
+  });
+  const customText = customPdf.pdfBuffer.toString('utf8');
+  assert.ok(customText.includes('No. Invoice  : INV-9988/XII/2026'));
 });

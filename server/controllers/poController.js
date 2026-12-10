@@ -329,6 +329,12 @@ export async function renderPoPdf(req, res) {
       [id]
     );
     const poRecord = formatPoHeaderRow(headers[0], itemRows.map((it, idx) => formatPoItemRow(it, idx)));
+    if (!String(poRecord.catatan || '').trim() && poRecord.scheduleId) {
+      const schedRows = await query('SELECT keterangan FROM inbound_schedules WHERE id = ? LIMIT 1', [poRecord.scheduleId]);
+      poRecord.keteranganNoInvoice = String(schedRows[0]?.keterangan || '').trim() || '-';
+    } else {
+      poRecord.keteranganNoInvoice = String(poRecord.catatan || '').trim() || '-';
+    }
     const rendered = renderPoTemplatePdf(poRecord);
 
     const storageKey = buildStorageKey('po_template_pdf', id, 'documentPdf', 'application/pdf');

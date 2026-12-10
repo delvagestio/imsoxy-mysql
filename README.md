@@ -72,7 +72,7 @@ Whether you are an operations manager, warehouse supervisor, or developer onboar
    - Generates client-side formal PDF reports with **jsPDF** and **jsPDF-AutoTable** (`public/export.js`).
 
 6. **PO / Surat Jalan Templates & Master SKU Catalog**
-   - Manages PO / *Surat Jalan* templates (`inbound_po_templates`, `inbound_po_template_items`) with strict `master_sku` validation, manual entry, Excel bulk import via **SheetJS (`xlsx`)**, and server-side PDF rendering & verification (`poPdfRenderer.js`, `/api/po-templates/:id/pdf`).
+   - Manages PO / *Surat Jalan* templates (`inbound_po_templates`, `inbound_po_template_items`) with strict `master_sku` validation, manual entry, Excel bulk import via **SheetJS (`xlsx`)**, Receiving (ASN) PDF generation displaying `No. Invoice` below `Brand` (automatically populated from linked Schedule Inbound notes with `-` fallback and manual edit override), and server-side PDF rendering & verification (`poPdfRenderer.js`, `/api/po-templates/:id/pdf`).
    - Maintains the warehouse SKU catalog (`master_sku`) with server-first MySQL persistence, dimensions, automated CBM ($m^3$) calculation, `FEFO`/`FIFO`/`LIFO` handling rules, 3-column duplicate filtering (`Kode SKU`, `SKU Deskripsi`, `SKU Varian`) on single (`POST /api/master-sku`, returning HTTP `409`) and partial chunked batch imports (`POST /api/master-sku/batch`, skipping only duplicates while inserting all valid non-duplicate rows), explicit row updates (`PUT /api/master-sku/:id`), and live `MASTER_SKU` SSE synchronization.
 
 7. **Follow-Up Ticket Queue, Discussion Room & Ticket Locking**
@@ -302,7 +302,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | `npm run db:backfill-media` | Backfill legacy base64 photos into `media_objects` |
 | `npm run db:sync` | Sync operational records from Firebase RTDB to MySQL |
 | `npm run db:clean` | Scan and remove QA/test artifacts from the database |
-| `npm run test:unit` | Run 71 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
+| `npm run test:unit` | Run 72 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
 | `npm test` | Run 7 QA, DB 11, 1,000+ UAT scenario, SQL, and mobile UI/schedule/modal suites |
 | `npm run test:ci` | Run `test:unit` followed by `npm test` (no live MySQL required) |
 | `npm run ci` | Run the complete local CI check: `lint` -> `typecheck` -> `test:ci` -> `build` |
