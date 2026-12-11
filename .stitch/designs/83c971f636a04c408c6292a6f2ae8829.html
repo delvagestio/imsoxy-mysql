@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Oxygen Commerce IMS - Warehouse Bekasi</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"secondary-fixed": "#d4e3ff", "surface-container-low": "#f5f2fa", "on-surface": "#1b1b20", "outline-variant": "#c7c5d2", "primary-container": "#1d236e", "surface-tint": "#5157a3", "on-secondary": "#ffffff", "surface-bright": "#fbf8ff", "on-tertiary-container": "#d0805a", "on-secondary-container": "#00315f", "primary-fixed-dim": "#bec2ff", background: "#fbf8ff", "on-secondary-fixed": "#001c3a", tertiary: "#300d00", "on-surface-variant": "#464651", "inverse-on-surface": "#f3eff7", "surface-dim": "#dcd9e0", "on-secondary-fixed-variant": "#004785", "surface-container": "#f0edf4", "surface-variant": "#e4e1e8", "inverse-primary": "#bec2ff", "error-container": "#ffdad6", "inverse-surface": "#303035", "primary-fixed": "#e0e0ff", "surface-container-high": "#eae7ee", "on-tertiary": "#ffffff", "tertiary-container": "#511c00", primary: "#03075b", "on-background": "#1b1b20", "secondary-fixed-dim": "#a5c8ff", "surface-container-lowest": "#ffffff", "on-error-container": "#93000a", surface: "#fbf8ff", outline: "#767682", "on-primary-fixed-variant": "#393f89", "tertiary-fixed-dim": "#ffb695", "secondary-container": "#469afd", "on-primary-container": "#878edd", "tertiary-fixed": "#ffdbcc", "on-primary-fixed": "#070d5d", "on-tertiary-fixed-variant": "#733515", "on-error": "#ffffff", secondary: "#005fae", "on-primary": "#ffffff", "surface-container-highest": "#e4e1e8", "on-tertiary-fixed": "#351000", error: "#ba1a1a", "structural-border": "#d0e2f5", "surface-tint-hover": "#e0f2fe", "deep-navy": "#141952", "structural-border-bold": "#bae6fd", "semantic-success": "#047857", "muted-ink": "#434654", "surface-tint-soft": "#f0f7ff", "primary-ink": "#0b1c30", "semantic-danger": "#ba1a1a", "light-canvas": "#f4f8fd"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {"space-lg": "1.5rem", "gutter-sm": "1rem", gutter: "1rem", "space-xl": "2rem", "space-sm": "0.5rem", "space-md": "1rem", "margin-mobile": "1rem", "gutter-lg": "2rem", "margin-desktop": "3rem", margin: "1.5rem", "space-xs": "0.25rem"}, fontFamily: {"headline-md": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "label-sm": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "label-md": ["Inter"], "title-lg": ["Plus Jakarta Sans"], "body-md": ["Inter"], "label-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "tabular-num": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "headline-xl": ["Plus Jakarta Sans"]}, fontSize: {"headline-md": ["20px", {lineHeight: "28px", fontWeight: "700"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700"}], "display-lg-mobile": ["36px", {lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "800"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "label-sm": ["11px", {lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "700"}], "headline-lg": ["24px", {lineHeight: "32px", fontWeight: "700"}], "headline-sm": ["16px", {lineHeight: "24px", fontWeight: "700"}], "label-md": ["12px", {lineHeight: "16px", fontWeight: "600"}], "title-lg": ["18px", {lineHeight: "26px", letterSpacing: "-0.005em", fontWeight: "600"}], "body-md": ["14px", {lineHeight: "20px", fontWeight: "400"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600"}], "display-lg": ["56px", {lineHeight: "64px", letterSpacing: "-0.02em", fontWeight: "800"}], "tabular-num": ["14px", {lineHeight: "20px", fontWeight: "700"}], "body-sm": ["12px", {lineHeight: "16px", fontWeight: "400"}], "headline-xl": ["32px", {lineHeight: "40px", fontWeight: "800"}]}}}};
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c3c5d7;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased h-screen overflow-hidden flex flex-row">
+<!-- ================= PUSH LAYOUT DYNAMIC SIDEBAR ================= -->
+<aside class="transition-all duration-300 ease-in-out flex-shrink-0 h-screen bg-surface-container-lowest flex flex-col justify-between border-r border-outline-variant relative z-40 w-72" id="sidebar">
+<!-- Top Section -->
+<div class="flex flex-col h-full overflow-hidden">
+<!-- Expanded Header (visible when expanded) -->
+<div class="p-space-md border-b border-outline-variant flex items-center justify-between sidebar-expanded-only">
+<div class="flex items-center gap-2 overflow-hidden">
+<img alt="Oxygen Commerce" class="h-8 object-contain max-w-[120px] flex-shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYOuG0NfR1B10FJYlfqlEbX4SnCClWo7NXQ47-mdx3o7ogoGv4tEEkGLXeG-kVgd9nz-P_7bpXRVoXxSNcOt--w_bj4BsQr2-GzO7JqZ_Zo26OjLzsyu7IPZ7vfYRMw2YmWUdhJbSk52DEDhptpFVpXKAbUTuRPMn3B5KYZo2eqaACqDr3Rl5L_dJ2InB-CsLSjBf0rTkj6XRcYqUCjK5wmSxcQXJLm4leeh3QKFA6ccoYT18CJdGr"/>
+<div class="flex flex-col">
+<span class="font-title-lg text-title-lg text-primary font-bold tracking-tight leading-none">IMS</span>
+</div>
+</div>
+</div>
+<!-- Minimized Header: Vertically Centered Logo + IMS + Minimal Expand Button (visible when collapsed) -->
+<div class="sidebar-collapsed-only p-3 pt-5 border-b border-outline-variant flex-col items-center gap-2.5 text-center bg-surface-container-lowest hidden">
+<!-- Minimal Toggle / Expand Button at Top -->
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-primary hover:text-primary transition-all flex items-center justify-center border border-outline-variant/60 shadow-sm" id="toggle-sidebar-expand-btn" title="Perluas Sidebar">
+<span class="material-symbols-outlined text-[18px]">menu</span>
+</button>
+<!-- Vertical Centered Logo & IMS Text -->
+<div class="flex flex-col items-center gap-1.5 py-1 w-full cursor-pointer hover:opacity-85 transition-opacity" onclick="toggleSidebar()" title="Klik untuk membuka sidebar">
+<img alt="Oxygen Commerce" class="h-6 w-auto max-w-[56px] object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYOuG0NfR1B10FJYlfqlEbX4SnCClWo7NXQ47-mdx3o7ogoGv4tEEkGLXeG-kVgd9nz-P_7bpXRVoXxSNcOt--w_bj4BsQr2-GzO7JqZ_Zo26OjLzsyu7IPZ7vfYRMw2YmWUdhJbSk52DEDhptpFVpXKAbUTuRPMn3B5KYZo2eqaACqDr3Rl5L_dJ2InB-CsLSjBf0rTkj6XRcYqUCjK5wmSxcQXJLm4leeh3QKFA6ccoYT18CJdGr"/>
+<span class="font-headline-sm text-headline-sm text-primary font-extrabold tracking-tight leading-none text-base">IMS</span>
+</div>
+</div>
+<!-- Live Server Clock & Search Widget (Expanded Only) -->
+<div class="sidebar-expanded-only border-b border-outline-variant/40">
+<!-- Search Bar -->
+<div class="p-space-sm px-space-md bg-surface-container-lowest flex items-center gap-2">
+<div class="flex-1 relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px] pointer-events-none">search</span>
+<input class="w-full pl-9 pr-3 py-1.5 rounded-full border border-outline-variant text-[13px] text-on-surface placeholder:text-outline focus:outline-none focus:border-primary bg-surface-container-lowest transition-colors" placeholder="Cari menu / fungsi..." type="text"/>
+</div>
+</div>
+<!-- Live Date & Clock Bar -->
+<div class="px-space-md py-2 bg-surface-container-low border-t border-outline-variant/40 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[16px] text-primary">schedule</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium whitespace-nowrap" id="live-date">Jumat, 6 November 2026</span>
+</div>
+<div class="px-2 py-0.5 rounded bg-surface-container-lowest border border-outline-variant/60 text-primary font-label-sm text-label-sm font-bold tracking-tight text-[11px] flex-shrink-0" id="live-clock">17:09:01 WIB</div>
+</div>
+</div>
+<!-- Navigation Menu (Expanded Only: Completely Hidden When Minimized) -->
+<nav class="flex-1 overflow-y-auto custom-scrollbar px-space-md py-space-sm space-y-1 sidebar-expanded-only">
+<div class="px-2 pt-1 pb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Menu Operasional</span>
+</div>
+<a class="bg-surface-container-high text-primary font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm transition-colors duration-150" href="#" onclick="switchTab('Beranda')">
+<span class="material-symbols-outlined text-[20px]" style='font-variation-settings: "FILL" 1;'>home</span>
+<span class="flex-1">Beranda</span>
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Dashboard Inbound', 'analytics')">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="flex-1">Dashboard Inbound</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Schedule Inbound', 'calendar_today')">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+<span class="flex-1">Schedule Inbound</span>
+<span class="px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold">2 PO</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Receiving &amp; Docking', 'forklift')">
+<span class="material-symbols-outlined text-[20px]">forklift</span>
+<span class="flex-1">Receiving &amp; Docking</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Putaway &amp; Storage', 'inventory_2')">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+<span class="flex-1">Putaway &amp; Storage</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Quality Inspection (QC)', 'verified')">
+<span class="material-symbols-outlined text-[20px]">verified</span>
+<span class="flex-1">Quality Inspection (QC)</span>
+</a>
+<div class="px-2 pt-3 pb-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Analisis &amp; Konfigurasi</span>
+</div>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Laporan &amp; Rekapitulasi', 'assessment')">
+<span class="material-symbols-outlined text-[20px]">assessment</span>
+<span class="flex-1">Laporan &amp; Rekapitulasi</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md rounded-lg px-space-md py-space-sm flex items-center gap-space-sm hover:bg-surface-container-low transition-colors duration-150" href="#" onclick="openTab('Pengaturan Sistem', 'settings')">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="flex-1">Pengaturan Sistem</span>
+</a>
+</nav>
+<!-- Clean subtle spacer when collapsed so rail feels airy -->
+<div class="flex-1 sidebar-collapsed-only hidden"></div>
+</div>
+<!-- User Profile Section at Footer of Sidebar (Expanded Only) -->
+<div class="p-space-md border-t border-outline-variant bg-surface-container-lowest sidebar-expanded-only">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center font-title-lg text-title-lg font-bold flex-shrink-0 shadow-sm">
+      SI
+    </div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">Supervisor Inbound</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Inbound Desk WH-01</span>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors" title="Logout">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- ================= MAIN WORKSPACE AREA ================= -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden bg-background">
+<!-- Topbar & Multi-Workspace Active Module Tabs -->
+<header class="h-16 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-space-md flex-shrink-0 gap-space-md shadow-sm z-30">
+<!-- Left: Sidebar Toggle & Multi-Workspace Tabs -->
+<div class="flex items-center gap-space-md flex-1 min-w-0 overflow-hidden">
+<!-- Toggle Button for Topbar -->
+<button class="p-2 rounded-lg hover:bg-surface-container-low text-on-surface transition-colors flex items-center justify-center" id="toggle-sidebar-outer-btn" title="Toggle Sidebar Menu">
+<span class="material-symbols-outlined text-[22px]">menu</span>
+</button>
+<!-- Multi-Workspace Bar -->
+<div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar py-1" id="tabs-container">
+<!-- Active Tab: Beranda -->
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-primary border border-primary/20 font-label-md text-label-md font-bold transition-all shadow-sm flex-shrink-0" id="tab-Beranda">
+<span class="material-symbols-outlined text-[18px]">home</span>
+<span class="">Beranda</span>
+</div>
+<!-- Dynamic Tabs appended via JavaScript -->
+</div>
+</div>
+<!-- Right: Sync Status, System Notification, Node Info -->
+<div class="flex items-center gap-space-md flex-shrink-0">
+<!-- Quick Action Buttons -->
+<div class="flex items-center gap-1">
+<button class="p-2 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-primary transition-colors relative" title="Notifikasi Inbound">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-lowest"></span>
+</button>
+<button class="p-2 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-primary transition-colors" title="Bantuan Dokumentasi">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Content Workspace Canvas -->
+<main class="flex-1 overflow-y-auto custom-scrollbar p-space-md lg:p-space-lg space-y-space-lg">
+<!-- HERO BANNER SECTION -->
+<section class="relative bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+<div class="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[340px]">
+<!-- Left Column: Copywriting & Key Inbound Metrics -->
+<div class="lg:col-span-7 p-space-lg lg:p-space-xl flex flex-col justify-between z-10 space-y-space-md">
+<div class="space-y-space-sm">
+<!-- Location Badge / Kapsul Status -->
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md font-bold">
+<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
+<span class="">Fasilitas Gudang • Warehouse Bekasi</span>
+</div>
+<!-- Judul Utama -->
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">
+                Selamat Datang di Oxygen IMS
+              </h1>
+<!-- Deskripsi Verbatim -->
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed">
+                Pusat kendali operasional divisi inbound, untuk input jadwal inbound, antrian armada inbound, pencatatan aktivitas bongkar, dan administrasi inbound di Warehouse Bekasi secara real-time dan terintegrasi.
+              </p>
+</div>
+<!-- Kartu Ringkasan Metrik Cepat -->
+<div class="pt-space-sm"><div class="bg-surface-container-low rounded-xl border border-outline-variant/80 p-space-md space-y-space-sm max-w-2xl">
+<div class="flex items-center justify-between border-b border-outline-variant/40 pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
+<span class="font-title-lg text-title-lg text-on-surface font-bold">Ringkasan Armada Hari Ini</span>
+</div>
+<button class="px-3 py-1 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-all duration-150 shadow-sm flex items-center gap-1 active:scale-95" onclick="openTab('Schedule Inbound', 'calendar_today')">
+<span class="">Lihat Semua</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm pt-1">
+<!-- Total Armada -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block font-semibold">Total Armada</span>
+<div class="font-headline-md text-headline-md text-primary font-bold leading-tight mt-0.5">48</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-[11px]">46 Terjadwal • 2 Spontan</span>
+</div>
+<!-- Armada Aktif -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block font-semibold">Armada Aktif</span>
+<div class="font-headline-md text-headline-md text-secondary font-bold leading-tight mt-0.5">12</div>
+<span class="font-label-sm text-label-sm text-secondary text-[11px] font-semibold">Sedang Bongkar Muat</span>
+</div>
+<!-- Armada Selesai -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase block font-semibold">Armada Selesai</span>
+<div class="font-headline-md text-headline-md text-on-surface font-bold leading-tight mt-0.5">36</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-[11px]">Telah Keluar Gudang</span>
+</div>
+</div>
+</div></div>
+</div>
+<!-- Right Column: Foto Fasilitas Rak Gudang Bekasi -->
+<div class="lg:col-span-5 relative min-h-[240px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-outline-variant">
+<img alt="Fasilitas Gudang Bekasi" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhxaMbCu6wLyIrdE8WRogRIWZwrR-2NJTm9yxB7t8symReBl-OxSKyNThrbmqsLEtsWx5VtWmKwSrEjFZRtszUYMkGqQOqx03BoKkL9gDws5k_5U0HghOHmmzex1nTLuqth92Tr6m3KLxVWp8vvXncDsJaE8joEa3-m-R62BynnrugyFtXjbGu-ZH6qZ0UX-tz_8xZnJFf85NLRvOrkFWhaGFFxtjxKcduhHg8lEFCf6HY3i3tbPgC"/>
+<!-- Atmospheric Gradient Overlay -->
+<div class="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-surface-container-lowest/80 via-transparent to-transparent pointer-events-none"></div>
+</div>
+</div>
+</section>
+<!-- KARTU AKSES CEPAT MODUL UTAMA OPERASIONAL INBOUND -->
+<section class="space-y-space-md">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold">Modul Utama Operasional Inbound</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Pilih alur kerja logistik atau modul inbound untuk memulai aktivitas</p>
+</div>
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider font-semibold">6 Modul Inti Aktif</span>
+</div>
+<!-- Modul Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
+<!-- Card 1: Dashboard Monitoring Inbound -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Dashboard Inbound', 'analytics')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">analytics</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">Live SLA</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Dashboard Monitoring Inbound</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Pemantauan metrik turnaround time, SLA pembongkaran, throughput kargo, dan utilisasi dock harian secara real-time.
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Buka Dashboard</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Card 2: Schedule Inbound -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Schedule Inbound', 'calendar_today')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">calendar_today</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold">Jadwal &amp; PO</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Schedule Inbound</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Pencatatan estimasi kedatangan truk armada kontainer, slot waktu kedatangan, serta alokasi nomor Purchase Order (PO).
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Kelola Jadwal &amp; PO</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Card 3: Receiving & Docking -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Receiving &amp; Docking', 'forklift')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">forklift</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">Dock Aktif</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Receiving &amp; Docking</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Verifikasi dokumen Surat Jalan (DO), pembongkaran pallet kargo di dock penerimaan, dan initial quantity checking.
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Mulai Penerimaan</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Card 4: Putaway Management -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Putaway &amp; Storage', 'inventory_2')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">inventory_2</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">Racking System</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Putaway Management</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Penugasan barcode bin location, penataan rak penyimpanan (aisle, level, bin), serta validasi stock inbound gudang.
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Alokasi Rak &amp; Stock</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Card 5: Quality Inspection / QC -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Quality Inspection (QC)', 'verified')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">verified</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">Standar Mutu</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Quality Inspection (QC)</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Pemeriksaan kualitas fisik barang, segel kemasan, pengujian sampel SKU, dan isolasi kargo berstatus reject/quarantine.
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Pemeriksaan Mutu</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Card 6: Laporan & Rekapitulasi -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary hover:shadow-md transition-all duration-200 group flex flex-col justify-between cursor-pointer" onclick="openTab('Laporan &amp; Rekapitulasi', 'assessment')">
+<div>
+<div class="flex items-start justify-between mb-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[24px]">assessment</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-bold">Export Data</span>
+</div>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface group-hover:text-primary transition-colors">Laporan &amp; Rekapitulasi</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-relaxed">
+                Rekapitulasi log aktivitas harian, histori penerimaan inbound berkala, dan download dokumen audit dalam format CSV / XLSX.
+              </p>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/40 flex items-center justify-between text-primary font-label-md text-label-md font-bold">
+<span class="">Unduh Laporan</span>
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- SCRIPT FOR PUSH SIDEBAR, MULTI-WORKSPACE TABS & LIVE SERVER CLOCK -->
+<script>
+    // Live Server Clock with WIB timezone simulation
+    function updateServerClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const timeStr = `${hours}:${minutes}:${seconds} WIB`;
+      
+      const clockElement = document.getElementById('live-clock');
+      if (clockElement) {
+        clockElement.textContent = timeStr;
+      }
+
+      // Format Tanggal Indonesia
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      
+      const dayName = days[now.getDay()];
+      const dayDate = now.getDate();
+      const monthName = months[now.getMonth()];
+      const year = now.getFullYear();
+      const dateStr = `${dayName}, ${dayDate} ${monthName} ${year}`;
+      
+      const dateElement = document.getElementById('live-date');
+      if (dateElement) {
+        dateElement.textContent = dateStr;
+      }
+    }
+    setInterval(updateServerClock, 1000);
+    updateServerClock();
+
+    // Push Sidebar Collapse/Expand Toggle Logic
+    let isSidebarCollapsed = false;
+    const sidebar = document.getElementById('sidebar');
+    const toggleOuter = document.getElementById('toggle-sidebar-outer-btn');
+    const toggleInner = document.getElementById('toggle-sidebar-inner-btn');
+    const toggleExpandBtn = document.getElementById('toggle-sidebar-expand-btn');
+    const expandedOnlyElements = document.querySelectorAll('.sidebar-expanded-only');
+    const collapsedOnlyElements = document.querySelectorAll('.sidebar-collapsed-only');
+
+    function setSidebarState(collapsed) {
+      isSidebarCollapsed = collapsed;
+      if (isSidebarCollapsed) {
+        // Switch to compact rail width (20 = 80px)
+        sidebar.classList.remove('w-72');
+        sidebar.classList.add('w-20');
+        // Hide all expanded-only content (search, clock, menu items, profile, etc.)
+        expandedOnlyElements.forEach(el => el.classList.add('hidden'));
+        // Show only vertical logo + IMS header
+        collapsedOnlyElements.forEach(el => {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        });
+      } else {
+        // Expand back to normal width (72 = 288px)
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-72');
+        // Show expanded items
+        expandedOnlyElements.forEach(el => el.classList.remove('hidden'));
+        // Hide collapsed elements
+        collapsedOnlyElements.forEach(el => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+      }
+    }
+
+    function toggleSidebar() {
+      setSidebarState(!isSidebarCollapsed);
+    }
+
+    if (toggleOuter) toggleOuter.addEventListener('click', toggleSidebar);
+    if (toggleInner) toggleInner.addEventListener('click', toggleSidebar);
+    if (toggleExpandBtn) toggleExpandBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleSidebar();
+    });
+
+    // Multi-Workspace Tab Management
+    const openTabsList = ['Beranda'];
+    let activeTabName = 'Beranda';
+
+    function openTab(moduleName, iconName) {
+      if (!openTabsList.includes(moduleName)) {
+        openTabsList.push(moduleName);
+        renderTab(moduleName, iconName);
+      }
+      switchTab(moduleName);
+    }
+
+    function renderTab(moduleName, iconName) {
+      const container = document.getElementById('tabs-container');
+      const tabId = `tab-${moduleName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+      const tabEl = document.createElement('div');
+      tabEl.id = tabId;
+      tabEl.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant/60 font-label-md text-label-md cursor-pointer transition-all duration-150 flex-shrink-0";
+      
+      tabEl.innerHTML = `
+        <span class="material-symbols-outlined text-[16px]">${iconName || 'apps'}</span>
+        <span onclick="switchTab('${moduleName}')" class="truncate max-w-[130px]">${moduleName}</span>
+        <button onclick="closeTab(event, '${moduleName}')" class="hover:bg-outline-variant/40 rounded-full p-0.5 ml-1 transition-colors flex items-center justify-center">
+          <span class="material-symbols-outlined text-[14px]">close</span>
+        </button>
+      `;
+
+      container.appendChild(tabEl);
+    }
+
+    function switchTab(moduleName) {
+      activeTabName = moduleName;
+      // Update Tab Styles
+      openTabsList.forEach(name => {
+        const id = name === 'Beranda' ? 'tab-Beranda' : `tab-${name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+        const el = document.getElementById(id);
+        if (el) {
+          if (name === moduleName) {
+            el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-primary border border-primary/20 font-label-md text-label-md font-bold transition-all shadow-sm flex-shrink-0";
+          } else {
+            el.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant/60 font-label-md text-label-md cursor-pointer transition-all duration-150 flex-shrink-0";
+          }
+        }
+      });
+    }
+
+    function closeTab(event, moduleName) {
+      event.stopPropagation();
+      const index = openTabsList.indexOf(moduleName);
+      if (index > -1) {
+        openTabsList.splice(index, 1);
+        const id = `tab-${moduleName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+        const el = document.getElementById(id);
+        if (el) el.remove();
+        
+        // If closed active tab, switch back to previous or Beranda
+        if (activeTabName === moduleName) {
+          const nextTab = openTabsList[openTabsList.length - 1] || 'Beranda';
+          switchTab(nextTab);
+        }
+      }
+    }
+  </script>
+</body></html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Portal Login IMS - Oxygen Commerce Inbound Warehouse Bekasi</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"primary-container": "#1d236e", "surface-tint": "#5157a3", "inverse-primary": "#bec2ff", "secondary-container": "#469afd", outline: "#767682", "surface-container-low": "#f5f2fa", "surface-bright": "#fbf8ff", "on-surface-variant": "#464651", "secondary-fixed-dim": "#a5c8ff", "secondary-fixed": "#d4e3ff", "on-tertiary": "#ffffff", "on-primary-fixed-variant": "#393f89", "outline-variant": "#c7c5d2", "on-surface": "#1b1b20", "on-tertiary-container": "#d0805a", error: "#ba1a1a", "primary-fixed-dim": "#bec2ff", "surface-variant": "#e4e1e8", "on-error-container": "#93000a", "tertiary-container": "#511c00", "on-secondary-fixed-variant": "#004785", "on-primary-fixed": "#070d5d", "on-error": "#ffffff", primary: "#03075b", surface: "#fbf8ff", secondary: "#005fae", "on-primary-container": "#878edd", "surface-container-lowest": "#ffffff", background: "#fbf8ff", "primary-fixed": "#e0e0ff", "surface-container": "#f0edf4", "surface-container-highest": "#e4e1e8", "on-primary": "#ffffff", "on-secondary": "#ffffff", "inverse-on-surface": "#f3eff7", "on-secondary-fixed": "#001c3a", "tertiary-fixed-dim": "#ffb695", "error-container": "#ffdad6", "surface-dim": "#dcd9e0", "on-secondary-container": "#00315f", tertiary: "#300d00", "surface-container-high": "#eae7ee", "tertiary-fixed": "#ffdbcc", "on-background": "#1b1b20", "inverse-surface": "#303035", "on-tertiary-fixed-variant": "#733515", "on-tertiary-fixed": "#351000", "structural-border": "#d0e2f5", "surface-tint-hover": "#e0f2fe", "deep-navy": "#141952", "structural-border-bold": "#bae6fd", "semantic-success": "#047857", "muted-ink": "#434654", "surface-tint-soft": "#f0f7ff", "primary-ink": "#0b1c30", "semantic-danger": "#ba1a1a", "light-canvas": "#f4f8fd"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {"space-xs": "0.25rem", "gutter-sm": "1rem", "margin-desktop": "3rem", "margin-mobile": "1rem", "space-md": "1rem", "space-xl": "2rem", gutter: "1rem", margin: "1.5rem", "space-sm": "0.5rem", "gutter-lg": "2rem", "space-lg": "1.5rem"}, fontFamily: {"label-sm": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "label-md": ["Inter"], "body-md": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "label-lg": ["Plus Jakarta Sans"], "tabular-num": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "headline-xl": ["Plus Jakarta Sans"]}, fontSize: {"label-sm": ["11px", {lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "700"}], "display-lg-mobile": ["36px", {lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "800"}], "label-md": ["12px", {lineHeight: "16px", fontWeight: "600"}], "body-md": ["14px", {lineHeight: "20px", fontWeight: "400"}], "display-lg": ["56px", {lineHeight: "64px", letterSpacing: "-0.02em", fontWeight: "800"}], "headline-lg": ["24px", {lineHeight: "32px", fontWeight: "700"}], "headline-md": ["20px", {lineHeight: "28px", fontWeight: "700"}], "title-lg": ["18px", {lineHeight: "26px", letterSpacing: "-0.005em", fontWeight: "600"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700"}], "headline-sm": ["16px", {lineHeight: "24px", fontWeight: "700"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600"}], "tabular-num": ["14px", {lineHeight: "20px", fontWeight: "700"}], "body-sm": ["12px", {lineHeight: "16px", fontWeight: "400"}], "headline-xl": ["32px", {lineHeight: "40px", fontWeight: "800"}]}}}}
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col justify-between selection:bg-surface-variant selection:text-primary">
+<!-- Ambient Backdrop Glow (Subtle Top Accent) -->
+<div class="fixed top-0 left-0 right-0 h-40 bg-gradient-to-b from-surface-container to-transparent pointer-events-none -z-10"></div>
+<!-- Main Mobile Shell Container -->
+<div class="w-full max-w-md mx-auto flex flex-col min-h-screen px-4 pt-3 pb-6 sm:px-6">
+<!-- 1. Header Mobile (Brand, Status & RTDB Diagnostics) -->
+<header class="w-full pt-1 pb-3">
+<!-- Status Strip -->
+<div class="flex items-center justify-between py-1.5 px-3 mb-3 bg-surface-container-lowest rounded-full border border-outline-variant/60 shadow-[0_1px_3px_rgba(0,0,0,0.03)]"><div class="flex items-center"><img alt="Oxygen Commerce" class="h-6 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHe5IJBVEb_kB9rum7kZtsmh6QRgSUePEbsMxxIuEfcaqJ-4Yaa_PIFVb495KyLkiXFUT788ohBMlKv361flwoCW0jcSnBeZND39W9QuCzTyhbvr7HNvCmLYr4L-v7k23TJNIOETfF2zrCV1w9K2MNwzwknpO19KJ3dBr-JyFF5TRjsNGcwpvKm5lTLYHwVLFOkqytmFKC0Q_ZnGun5CkK0EQdZNReoZO5Hr-gMOKgd0ipM0ATA4Aq"/></div><div class="flex items-center space-x-2 text-on-surface-variant"><span class="font-label-sm text-label-sm text-[10px] text-on-surface-variant font-medium" id="live-clock">15.31.29 WIB</span></div></div>
+<!-- Brand Logo Container -->
+</header>
+<!-- Main Content Flow -->
+<main class="flex-1 flex flex-col space-y-4">
+<!-- Warehouse Visual Banner (Compact context card) -->
+<div class="relative w-full rounded-xl overflow-hidden border border-outline-variant/70 shadow-sm bg-surface-container-lowest group">
+<div class="h-28 w-full relative">
+<img alt="Warehouse Inbound Bekasi Facility" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjIYxXcMJw7sSbROXfaR17xcvtDKK1t9dgmjd3XmjDo1dMnsv_APk0SgLo6bRaSvs3nWJpH64rdngg7sMXB5_0kwrWtOgpILQqvA8F2ttuTJyZl3M06o5F5cvLVDSGCldRgO1RzwcRz888AV-Vzpj7NcQxXLhUp7NmQzCQhQSxhFnFsUybnv8ehXjf2jkm6u9wxd-8EDQxML1m_YOmiMxOw8spcH8vRgaD_EQV-ViMjO3QGLGnFoLf"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/30 to-transparent"></div>
+<div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-on-primary">
+<div><p class="font-label-sm text-label-sm text-on-primary-container text-[10px] uppercase tracking-wider">Fasilitas Gudang</p><h2 class="font-headline-sm text-[14px] leading-tight font-bold text-white">Warehouse Bekasi</h2></div>
+</div>
+</div>
+</div>
+<!-- 2 & 3. Badge Kategori & Titles -->
+<div class="pt-0.5">
+<div class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant/60 mb-2">
+<span class="material-symbols-outlined text-primary text-[14px]" data-icon="pallet">pallet</span>
+<span class="font-label-sm text-label-sm text-primary">Warehouse Inbound Application</span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface font-extrabold tracking-tight">Portal Login IMS</h1>
+<p class="font-body-md text-body-md text-on-surface-variant text-[13px] mt-0.5 leading-snug">
+          Inbound Management System Warehouse Bekasi
+        </p>
+</div>
+<!-- 4. Ringkasan Cepat Status Armada Hari Ini (Compact Cards Mobile-First) -->
+<section class="bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/70 shadow-sm space-y-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-1.5">
+<div class="flex items-center space-x-1.5 text-on-surface">
+<span class="material-symbols-outlined text-primary text-[18px]" data-icon="local_shipping">local_shipping</span>
+<span class="font-label-md text-label-md text-on-surface text-[12px]">Ringkasan Armada Hari Ini</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container-low px-2 py-0.5 rounded-full text-[10px]">Real-time Feed</span>
+</div>
+<!-- 3-Column Summary Metrics -->
+<div class="grid grid-cols-3 gap-2">
+<!-- Total Armada -->
+<div class="bg-surface-container-low/70 p-2 rounded-lg border border-outline-variant/40 flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm text-[10px] text-on-surface-variant">Total Armada</span>
+<span class="material-symbols-outlined text-[14px] text-primary" data-icon="inventory_2">inventory_2</span>
+</div>
+<div class="mt-1">
+<div class="font-headline-sm text-headline-sm font-bold text-primary leading-tight text-[18px]">48</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant text-[9px] mt-0.5 leading-tight">46 Terjadwal • 2 Tidak Terjadwal</p>
+</div>
+</div>
+<!-- Aktif Dock -->
+<div class="bg-surface-variant/40 p-2 rounded-lg border border-outline-variant/40 flex flex-col justify-between">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm text-[10px] text-secondary">Armada Aktif</span>
+<span class="material-symbols-outlined text-[14px] text-secondary" data-icon="sync">sync</span>
+</div>
+<div class="mt-1">
+<div class="font-headline-sm text-headline-sm font-bold text-secondary leading-tight text-[18px]">12</div>
+<p class="font-label-sm text-label-sm text-secondary text-[9px] mt-0.5 leading-tight">Bongkar Muat</p>
+</div>
+</div>
+<!-- Selesai -->
+<div class="bg-emerald-50/80 p-2 rounded-lg border border-emerald-200/60 flex flex-col justify-between">
+<div class="flex items-center justify-between text-emerald-700">
+<span class="font-label-sm text-label-sm text-[10px] text-emerald-800">Armada Selesai</span>
+<span class="material-symbols-outlined text-[14px] text-emerald-600" data-icon="check_circle">check_circle</span>
+</div>
+<div class="mt-1">
+<div class="font-headline-sm text-headline-sm font-bold text-emerald-700 leading-tight text-[18px]">36</div>
+<p class="font-label-sm text-label-sm text-emerald-700 text-[9px] mt-0.5 leading-tight">Telah Keluar Gudang</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Form Login Utama (Focus Area - Thumb Friendly) -->
+<section class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/80 shadow-[0_4px_16px_-4px_rgba(0,49,148,0.06)] relative">
+<!-- Top decorative border accent -->
+<div class="absolute top-0 left-4 right-4 h-0.5 bg-primary-container rounded-full"></div>
+<form class="space-y-3.5 pt-1" id="ims-login-form" onsubmit="event.preventDefault(); handleLogin();">
+<!-- Username Input -->
+<div class="space-y-1">
+<label class="flex items-center justify-between font-label-md text-label-md text-on-surface" for="username">
+<span class="">Username</span>
+</label>
+<div class="relative rounded-lg">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[19px]" data-icon="person">person</span>
+</div>
+<input class="block w-full pl-9 pr-3 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md font-body-md text-on-surface placeholder:text-outline-variant/90 focus:border-primary focus:ring-2 focus:ring-secondary-container/25 transition-all text-[13px] outline-none min-h-[46px]" id="username" name="username" placeholder="Masukkan Username Anda" required="" type="text"/>
+</div>
+</div>
+<!-- Password Input -->
+<div class="space-y-1">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="password">Password</label>
+<a class="font-label-sm text-label-sm text-primary hover:underline hover:text-surface-tint focus:outline-none text-[11px]" href="#">Forgot Password?</a>
+</div>
+<div class="relative rounded-lg">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[19px]" data-icon="lock">lock</span>
+</div>
+<input class="block w-full pl-9 pr-10 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-md font-body-md text-on-surface placeholder:text-outline-variant/90 focus:border-primary focus:ring-2 focus:ring-secondary-container/25 transition-all text-[13px] outline-none min-h-[46px]" id="password" name="password" placeholder="Masukkan Password Anda" required="" type="password"/>
+<button aria-label="Tampilkan atau sembunyikan password" class="absolute inset-y-0 right-0 pr-3 flex items-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none" id="toggle-password" onclick="togglePasswordVisibility()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="visibility" id="eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Checkbox 'Remember me on this device' & Single Sign-On Badge -->
+<div class="flex items-center justify-between pt-0.5 pb-1">
+<label class="flex items-center space-x-2 cursor-pointer select-none">
+<input class="w-4 h-4 rounded text-primary border-outline-variant focus:ring-primary focus:ring-offset-0 transition cursor-pointer" id="remember" name="remember" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface-variant text-[12px]">Remember me on this device</span>
+</label>
+</div>
+<!-- Submit CTA Button (Thumb Friendly >= 48px height) -->
+<button class="w-full min-h-[48px] px-4 py-3 bg-primary-container hover:bg-surface-tint active:scale-[0.98] text-white font-label-lg text-label-lg font-bold rounded-lg shadow-[0_2px_8px_rgba(0,69,199,0.25)] flex items-center justify-center space-x-2 transition-all duration-150 group" id="login-btn" type="submit">
+<span class="">Masuk ke Sistem</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</form>
+<!-- Quick Help Micro-bar -->
+</section>
+<!-- Quick Action / Warehouse Shift Info Card -->
+</main>
+<!-- 7. Footer Mobile (Security & Compliance) -->
+<footer class="mt-5 pt-3 border-t border-outline-variant/60 text-center space-y-2">
+<!-- Security Protocol Note -->
+<!-- Shared Components Compliance & System Identifiers -->
+<!-- Copyright Info -->
+<p class="font-label-sm text-label-sm text-outline text-[10px] text-center pt-0.5">© 2026 Delva Gestio. All rights reserved.</p>
+</footer>
+</div>
+<!-- Client-side Interactive Utilities -->
+<script>
+    // Live Indonesian Western Standard Time (WIB) Clock
+    function updateClock() {
+      const now = new Date();
+      // Format to WIB (UTC+7)
+      const options = { 
+        timeZone: 'Asia/Jakarta', 
+        hour: '2-digit', 
+        minute: '2-digit', 
+        second: '2-digit',
+        hour12: false 
+      };
+      const timeString = new Intl.DateTimeFormat('id-ID', options).format(now);
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) {
+        clockEl.innerText = `${timeString} WIB`;
+      }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Password Toggle Functionality
+    function togglePasswordVisibility() {
+      const passwordInput = document.getElementById('password');
+      const eyeIcon = document.getElementById('eye-icon');
+      
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.innerText = 'visibility_off';
+      } else {
+        passwordInput.type = 'password';
+        eyeIcon.innerText = 'visibility';
+      }
+    }
+
+    // Interactive Feedback on Form Submission
+    function handleLogin() {
+      const btn = document.getElementById('login-btn');
+      const usernameInput = document.getElementById('username');
+      const originalHTML = btn.innerHTML;
+      
+      btn.disabled = true;
+      btn.innerHTML = `
+        <span class="inline-block animate-spin material-symbols-outlined text-[18px]">progress_activity</span>
+        <span>Memverifikasi Akses Dock...</span>
+      `;
+      
+      setTimeout(() => {
+        btn.classList.remove('bg-primary-container');
+        btn.classList.add('bg-emerald-600');
+        btn.innerHTML = `
+          <span class="material-symbols-outlined text-[18px]">task_alt</span>
+          <span>Akses Diterima! Memuat IMS...</span>
+        `;
+        
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.classList.remove('bg-emerald-600');
+          btn.classList.add('bg-primary-container');
+          btn.innerHTML = originalHTML;
+        }, 1800);
+      }, 1000);
+    }
+  </script>
+</body></html>

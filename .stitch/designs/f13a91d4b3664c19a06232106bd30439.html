@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dashboard Inbound | Oxygen Commerce IMS - Bekasi Hub WH-01</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"primary-fixed": "#e0e0ff", primary: "#03075b", outline: "#767682", "on-surface-variant": "#464651", "surface-tint": "#5157a3", "on-error": "#ffffff", "on-primary-fixed": "#070d5d", "on-surface": "#1b1b20", "surface-container-highest": "#e4e1e8", "primary-container": "#1d236e", "primary-fixed-dim": "#bec2ff", "tertiary-fixed-dim": "#ffb695", "outline-variant": "#c7c5d2", "on-background": "#1b1b20", "on-secondary-fixed-variant": "#004785", tertiary: "#300d00", secondary: "#005fae", "on-tertiary": "#ffffff", "on-error-container": "#93000a", "surface-container-lowest": "#ffffff", "secondary-fixed-dim": "#a5c8ff", "on-tertiary-container": "#d0805a", "on-secondary-fixed": "#001c3a", surface: "#fbf8ff", "tertiary-container": "#511c00", "inverse-on-surface": "#f3eff7", "error-container": "#ffdad6", "on-primary-fixed-variant": "#393f89", "inverse-primary": "#bec2ff", "surface-variant": "#e4e1e8", "on-secondary-container": "#00315f", "on-tertiary-fixed": "#351000", "surface-container-low": "#f5f2fa", "surface-container": "#f0edf4", error: "#ba1a1a", background: "#fbf8ff", "tertiary-fixed": "#ffdbcc", "on-primary": "#ffffff", "secondary-fixed": "#d4e3ff", "on-primary-container": "#878edd", "on-secondary": "#ffffff", "surface-container-high": "#eae7ee", "surface-bright": "#fbf8ff", "secondary-container": "#469afd", "surface-dim": "#dcd9e0", "on-tertiary-fixed-variant": "#733515", "inverse-surface": "#303035", "structural-border": "#d0e2f5", "surface-tint-hover": "#e0f2fe", "deep-navy": "#141952", "structural-border-bold": "#bae6fd", "semantic-success": "#047857", "muted-ink": "#434654", "surface-tint-soft": "#f0f7ff", "primary-ink": "#0b1c30", "semantic-danger": "#ba1a1a", "light-canvas": "#f4f8fd"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {margin: "1.5rem", gutter: "1rem", "gutter-sm": "1rem", "margin-mobile": "1rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "gutter-lg": "2rem", "margin-desktop": "3rem", "space-xs": "0.25rem", "space-xl": "2rem", "space-md": "1rem"}, fontFamily: {"display-lg-mobile": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "body-md": ["Inter"], "label-lg": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "label-md": ["Inter"], "tabular-num": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "headline-xl": ["Plus Jakarta Sans"]}, fontSize: {"display-lg-mobile": ["36px", {lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "800"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "headline-lg": ["24px", {lineHeight: "32px", fontWeight: "700"}], "headline-sm": ["16px", {lineHeight: "24px", fontWeight: "700"}], "headline-md": ["20px", {lineHeight: "28px", fontWeight: "700"}], "headline-lg-mobile": ["28px", {lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700"}], "label-sm": ["11px", {lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "700"}], "body-md": ["14px", {lineHeight: "20px", fontWeight: "400"}], "label-lg": ["14px", {lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600"}], "title-lg": ["18px", {lineHeight: "26px", letterSpacing: "-0.005em", fontWeight: "600"}], "display-lg": ["56px", {lineHeight: "64px", letterSpacing: "-0.02em", fontWeight: "800"}], "label-md": ["12px", {lineHeight: "16px", fontWeight: "600"}], "tabular-num": ["14px", {lineHeight: "20px", fontWeight: "700"}], "body-sm": ["12px", {lineHeight: "16px", fontWeight: "400"}], "headline-xl": ["32px", {lineHeight: "40px", fontWeight: "800"}]}}}};
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #eff4ff;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #c3c5d7;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #747686;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TOP NAVIGATION BAR (Shared Component: TopNavBar) -->
+<header class="bg-surface-container-lowest sticky top-0 z-40 w-full shadow-sm">
+<div class="flex justify-between items-center w-full px-space-md md:px-margin-desktop h-16 border-b border-outline-variant/30">
+<!-- Brand & Search / Facility Area -->
+<div class="flex items-center gap-space-lg">
+<a class="flex items-center gap-space-xs focus:outline-none" href="#">
+<img alt="Oxygen Commerce Logo" class="h-9 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMJiZRhwXdSYYbinkMZ5qquvLFTFYOOEadhjQsP-XtxEM3YGlbd59ysA8BE4NFb8fId41o_YbXXHMy2OH9B15zDHNmvAbAABR4uatv_6Xq3VMnXpWk6O0-MenIYcCMZS98Y5wsaJT9EfWI5eCj_vjfJI4ao2vICxyblzE4_utqfnZPH7iyF3CXcDimRoGvG-lCHWoZEUXJ5h5_6DTrzu_888h9KSerDBiruAQRuEL7EELWc6DR60Xd"/>
+</a>
+<!-- Warehouse Facility Switcher Pill -->
+<div class="hidden lg:flex items-center gap-space-xs px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40 text-on-surface">
+<span class="material-symbols-outlined text-primary text-base" data-icon="warehouse">warehouse</span>
+<span class="font-label-md text-label-md font-semibold text-primary">Warehouse Bekasi (WH-BKS-01)</span>
+<span class="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse ml-1"></span>
+</div>
+</div>
+<!-- Center Links (Desktop) -->
+<nav class="hidden md:flex items-center gap-space-lg h-full">
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:text-primary pb-2 pt-2 transition-colors duration-150" href="#">
+          Beranda
+        </a>
+<!-- ACTIVE TAB: Dashboard Inbound -->
+<a class="border-b-2 border-primary text-primary pb-2 pt-2 font-label-lg text-label-lg font-bold flex items-center gap-1.5" href="#">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="analytics">analytics</span>
+          Dashboard Inbound
+        </a>
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:text-primary pb-2 pt-2 transition-colors duration-150" href="#">
+          Schedule Inbound
+        </a>
+</nav>
+<!-- Trailing Cluster -->
+<div class="flex items-center gap-space-md">
+<!-- Live WIB Clock Widget -->
+<div class="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-surface rounded border border-outline-variant/40 text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-base text-primary" data-icon="schedule">schedule</span>
+<span class="font-mono font-bold text-on-surface" id="live-clock">15:05:22 WIB</span>
+</div>
+<!-- Trailing Icon Actions -->
+<div class="flex items-center gap-1">
+<button class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 active:scale-95" title="Notifikasi">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-lowest"></span>
+</button>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 active:scale-95" title="Bantuan">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+</div>
+<!-- Primary Action CTA -->
+<button class="hidden xl:inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded-lg font-label-md text-label-md shadow-sm transition-all duration-150 active:scale-95" onclick="openModal('modal-plan')">
+<span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span>
+          Create Inbound Plan
+        </button>
+<!-- Profile Avatar & Details -->
+<div class="flex items-center gap-space-sm pl-2 border-l border-outline-variant/50">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-bold text-sm shadow-sm ring-1 ring-primary/20">
+            SP
+          </div>
+<div class="hidden sm:block text-left">
+<div class="font-label-md text-label-md text-on-surface font-bold leading-tight">Supervisor Inbound</div>
+<div class="font-label-sm text-label-sm text-outline leading-none">Shift 2 Operational</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- MAIN CANVAS -->
+<main class="flex-1 w-full max-w-[1680px] mx-auto px-4 md:px-8 py-5 space-y-5">
+<!-- 1. SUMMARY TRAFIK ARMADA INBOUND HEADER BAR -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl" data-icon="layers">layers</span>
+</div>
+<div>
+<h1 class="font-title-lg text-title-lg font-extrabold text-on-surface tracking-tight uppercase">
+            SUMMARY TRAFIK ARMADA INBOUND
+          </h1>
+<p class="font-body-md text-body-md text-outline">
+            Klik pada salah satu kartu metrik untuk memfilter status armada secara instan
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-surface-container-low rounded-lg border border-outline-variant/40 text-on-surface font-label-md text-label-md">
+<span class="material-symbols-outlined text-base text-primary" data-icon="event">event</span>
+<span class="font-semibold text-primary">Hari Ini (6 November 2026)</span>
+<span class="text-outline">|</span>
+<span class="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs font-bold border border-emerald-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Armada Aktif
+          </span>
+</div>
+<button class="p-2 text-primary hover:bg-surface-container rounded-lg border border-outline-variant/40 transition-colors" onclick="refreshData()" title="Perbarui Ringkasan">
+<span class="material-symbols-outlined text-lg" data-icon="sync">sync</span>
+</button>
+</div>
+</div>
+<!-- 2. TOP METRIC CARDS (4 BENTO METRIC TILES) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- TOTAL ARMADA -->
+<div class="cursor-pointer group bg-surface-container-lowest p-5 rounded-xl border-2 border-primary/80 shadow-sm hover:shadow-md transition-all duration-150 relative overflow-hidden" onclick="filterFleet('all')">
+<div class="absolute top-0 left-0 w-full h-1 bg-primary"></div>
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label-sm text-label-sm font-extrabold tracking-wider text-outline uppercase block">TOTAL ARMADA</span>
+<div class="font-display-lg-mobile text-display-lg-mobile font-extrabold text-on-surface mt-1 group-hover:text-primary transition-colors">
+              2
+            </div>
+<p class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="filter_alt">filter_alt</span>
+              Sesuai filter aktif
+            </p>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center border border-outline-variant/30 group-hover:bg-primary group-hover:text-on-primary transition-all">
+<span class="material-symbols-outlined text-2xl" data-icon="conveyor_belt">conveyor_belt</span>
+</div>
+</div>
+</div>
+<!-- ARMADA AKTIF -->
+<div class="cursor-pointer group bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-all duration-150 relative overflow-hidden" onclick="filterFleet('active')">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label-sm text-label-sm font-extrabold tracking-wider text-outline uppercase block">ARMADA AKTIF</span>
+<div class="font-display-lg-mobile text-display-lg-mobile font-extrabold text-secondary mt-1">
+              0
+            </div>
+<p class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-secondary" data-icon="store">store</span>
+              Sedang di gudang
+            </p>
+</div>
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center border border-secondary-container/20 group-hover:scale-105 transition-all">
+<span class="material-symbols-outlined text-2xl" data-icon="local_shipping">local_shipping</span>
+</div>
+</div>
+</div>
+<!-- ARMADA SELESAI -->
+<div class="cursor-pointer group bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-all duration-150 relative overflow-hidden" onclick="filterFleet('completed')">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label-sm text-label-sm font-extrabold tracking-wider text-outline uppercase block">ARMADA SELESAI</span>
+<div class="font-display-lg-mobile text-display-lg-mobile font-extrabold text-emerald-600 mt-1">
+              2
+            </div>
+<p class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-emerald-600" data-icon="check_circle">check_circle</span>
+              Sudah Gate-Out
+            </p>
+</div>
+<div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 group-hover:scale-105 transition-all">
+<span class="material-symbols-outlined text-2xl" data-icon="verified">verified</span>
+</div>
+</div>
+</div>
+<!-- ARMADA DITOLAK -->
+<div class="cursor-pointer group bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-all duration-150 relative overflow-hidden" onclick="filterFleet('rejected')">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label-sm text-label-sm font-extrabold tracking-wider text-amber-700 uppercase block">ARMADA DITOLAK</span>
+<div class="font-display-lg-mobile text-display-lg-mobile font-extrabold text-amber-600 mt-1">
+              0
+            </div>
+<p class="font-label-sm text-label-sm text-outline mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="cancel">cancel</span>
+              Status Rejected
+            </p>
+</div>
+<div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 group-hover:scale-105 transition-all">
+<span class="material-symbols-outlined text-2xl" data-icon="block">block</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. SLA OVERVIEW METRICS ROW -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- SLA ANTRIAN -->
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/30">
+<span class="font-label-sm text-label-sm font-extrabold text-on-surface uppercase">SLA ANTRIAN</span>
+<span class="w-7 h-7 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+<span class="material-symbols-outlined text-base" data-icon="hourglass_top">hourglass_top</span>
+</span>
+</div>
+<div class="grid grid-cols-2 gap-2 my-1">
+<div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-emerald-800">ONTIME (≤2J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-emerald-600">2</div>
+</div>
+<div class="bg-rose-50/70 border border-rose-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-rose-800">LATE (&gt;2J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-rose-600">0</div>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-2 text-center">Semua antrian ≤ 2 Jam (Ontime)</p>
+</div>
+<!-- SLA BONGKAR -->
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/30">
+<span class="font-label-sm text-label-sm font-extrabold text-on-surface uppercase">SLA BONGKAR</span>
+<span class="w-7 h-7 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+<span class="material-symbols-outlined text-base" data-icon="forklift">forklift</span>
+</span>
+</div>
+<div class="grid grid-cols-2 gap-2 my-1">
+<div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-emerald-800">ONTIME (≤4J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-emerald-600">2</div>
+</div>
+<div class="bg-amber-50/70 border border-amber-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-amber-800">DELAY (&gt;4J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-amber-600">0</div>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-2 text-center">Semua proses bongkar ≤ 4 Jam</p>
+</div>
+<!-- SLA TURNAROUND -->
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/30">
+<span class="font-label-sm text-label-sm font-extrabold text-on-surface uppercase">SLA TURNAROUND</span>
+<span class="w-7 h-7 rounded-full bg-blue-50 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-base" data-icon="timer">timer</span>
+</span>
+</div>
+<div class="grid grid-cols-2 gap-2 my-1">
+<div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-emerald-800">ON TIME (≤16J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-emerald-600">2</div>
+</div>
+<div class="bg-rose-50/70 border border-rose-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-rose-800">OVER SLA (&gt;16J)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-rose-600">0</div>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-2 text-center">Total durasi armada di area gudang</p>
+</div>
+<!-- WAITING FEEDBACK -->
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/30">
+<span class="font-label-sm text-label-sm font-extrabold text-on-surface uppercase">WAITING FEEDBACK</span>
+<span class="w-7 h-7 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center">
+<span class="material-symbols-outlined text-base" data-icon="support_agent">support_agent</span>
+</span>
+</div>
+<div class="grid grid-cols-2 gap-2 my-1">
+<div class="bg-orange-50/70 border border-orange-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-orange-800">WAITING FU</div>
+<div class="font-headline-sm text-headline-sm font-bold text-orange-600">0</div>
+</div>
+<div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2 text-center">
+<div class="font-label-sm text-label-sm font-bold text-emerald-800">DONE FEEDBACK</div>
+<div class="font-headline-sm text-headline-sm font-bold text-emerald-600">0</div>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-2 text-center">Follow Up Seller/BD → Done Feedback</p>
+</div>
+</div>
+<!-- 4. ANALYTICS ROW (DONUT SLA + BAR CHART TRAFIK ARMADA) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<!-- LEFT: STATUS & SERVICE-LEVEL-AGREEMENT DONUT CHART -->
+<div class="lg:col-span-5 bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="pie_chart">pie_chart</span>
+<h2 class="font-title-lg text-title-lg font-bold text-on-surface uppercase tracking-tight">
+                STATUS &amp; SERVICE-LEVEL-AGREEMENT
+              </h2>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-label-sm text-label-sm font-extrabold border border-emerald-200">
+                100% Ontime
+              </span>
+<button class="p-1 hover:bg-surface-container rounded transition-colors text-outline" onclick="refreshSlaChart()">
+<span class="material-symbols-outlined text-base" data-icon="sync">sync</span>
+</button>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mb-4">
+            Klik irisan grafik atau tombol di bawah untuk memfilter data secara interaktif
+          </p>
+<!-- SVG Donut Chart -->
+<div class="flex justify-center items-center py-4 relative">
+<div class="relative w-48 h-48">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 36 36">
+<!-- Background Circle -->
+<path class="text-surface-container stroke-current" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke-width="5.5"></path>
+<!-- 100% Ontime Arc (Emerald) -->
+<path class="text-emerald-500 stroke-current transition-all duration-700 ease-out cursor-pointer hover:opacity-90" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" id="donut-arc" stroke-dasharray="100, 100" stroke-linecap="round" stroke-width="5.5"></path>
+</svg>
+<!-- Center Display inside Donut -->
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+<span class="text-3xl font-extrabold text-on-surface">2</span>
+<span class="font-label-sm text-label-sm text-emerald-600 font-bold uppercase tracking-wider">Ontime</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Donut Legend Grid -->
+<div class="grid grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-outline-variant/30 text-xs">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-on-surface font-medium">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              Turnaround Ontime
+            </span>
+<span class="font-bold text-on-surface">2 <span class="text-outline font-normal">(100%)</span></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              Warning Turnaround
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              Over Turnaround (&gt;16J)
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+              Late Antrian (&gt;2J)
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              Delay Bongkar (&gt;4J)
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+              Waiting Feedback
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+<div class="flex items-center justify-between col-span-2">
+<span class="flex items-center gap-1.5 text-outline">
+<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              Ditolak
+            </span>
+<span class="font-medium text-outline">0 <span class="text-outline/70 font-normal">(0%)</span></span>
+</div>
+</div>
+</div>
+<!-- RIGHT: ANALISIS TRAFIK ARMADA INBOUND & BAR CHART -->
+<div class="lg:col-span-7 bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="bar_chart">bar_chart</span>
+<h2 class="font-title-lg text-title-lg font-bold text-on-surface uppercase tracking-tight">
+                ANALISIS TRAFIK ARMADA INBOUND
+              </h2>
+</div>
+<!-- Filter Pills -->
+<div class="inline-flex p-1 bg-surface-container-low rounded-lg border border-outline-variant/30 text-xs">
+<button class="px-3 py-1 font-bold rounded-md bg-primary text-on-primary shadow-sm transition-all" id="tab-jam" onclick="switchTrafficTab('jam')">
+                Jam Kedatangan
+              </button>
+<button class="px-3 py-1 font-medium text-on-surface-variant hover:text-primary transition-colors" id="tab-tipe" onclick="switchTrafficTab('tipe')">
+                Tipe Armada
+              </button>
+<button class="px-3 py-1 font-medium text-on-surface-variant hover:text-primary transition-colors" id="tab-supplier" onclick="switchTrafficTab('supplier')">
+                Top Supplier
+              </button>
+</div>
+</div>
+<p class="font-label-sm text-label-sm text-outline mb-4">
+            Klik batang grafik untuk memfilter tampilan dashboard secara instan (Jam, Tipe Armada, atau Top Supplier)
+          </p>
+<!-- 4 Mini Metric Summary Badges -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
+<div class="p-2.5 bg-rose-50/50 rounded-lg border border-rose-200/60">
+<div class="flex items-center justify-between text-xs text-rose-700 font-bold mb-1">
+<span>RATA-RATA ANTRIAN</span>
+<span class="material-symbols-outlined text-xs" data-icon="hourglass_empty">hourglass_empty</span>
+</div>
+<div class="font-title-lg text-title-lg font-extrabold text-on-surface">00:04:29</div>
+<div class="font-label-sm text-label-sm text-outline">Dari 2 armada (Ontime ≤2J)</div>
+</div>
+<div class="p-2.5 bg-amber-50/50 rounded-lg border border-amber-200/60">
+<div class="flex items-center justify-between text-xs text-amber-700 font-bold mb-1">
+<span>RATA-RATA BONGKAR</span>
+<span class="material-symbols-outlined text-xs" data-icon="local_shipping">local_shipping</span>
+</div>
+<div class="font-title-lg text-title-lg font-extrabold text-on-surface">00:00:05</div>
+<div class="font-label-sm text-label-sm text-outline">Dari 1 armada (Ontime ≤4J)</div>
+</div>
+<div class="p-2.5 bg-blue-50/50 rounded-lg border border-blue-200/60">
+<div class="flex items-center justify-between text-xs text-primary font-bold mb-1">
+<span>RATA-RATA TURNAROUND</span>
+<span class="material-symbols-outlined text-xs" data-icon="av_timer">av_timer</span>
+</div>
+<div class="font-title-lg text-title-lg font-extrabold text-on-surface">00:08:12</div>
+<div class="font-label-sm text-label-sm text-outline">Dari 2 armada (Target ≤16J)</div>
+</div>
+<div class="p-2.5 bg-orange-50/50 rounded-lg border border-orange-200/60">
+<div class="flex items-center justify-between text-xs text-orange-700 font-bold mb-1">
+<span>RATA-RATA FEEDBACK</span>
+<span class="material-symbols-outlined text-xs" data-icon="chat">chat</span>
+</div>
+<div class="font-title-lg text-title-lg font-extrabold text-on-surface">-</div>
+<div class="font-label-sm text-label-sm text-outline">Tidak ada kendala FU</div>
+</div>
+</div>
+</div>
+<!-- Dynamic Bar Chart Display Container -->
+<div class="bg-surface rounded-lg p-4 border border-outline-variant/30 min-h-[170px] flex flex-col justify-end" id="chart-container">
+<!-- Time-based Bar Chart (Default) -->
+<div class="w-full flex items-end justify-between gap-3 h-36 pt-4 px-2" id="view-jam">
+<!-- 10:00 -->
+<div class="flex-1 flex flex-col items-center gap-1 group">
+<span class="text-xs text-outline font-semibold opacity-0 group-hover:opacity-100 transition-opacity">0</span>
+<div class="w-full max-w-[42px] bg-slate-200/70 h-1 rounded-t group-hover:bg-primary/40 transition-colors"></div>
+<span class="text-[11px] font-semibold text-outline">10:00</span>
+</div>
+<!-- 11:00 (Count: 1) -->
+<div class="flex-1 flex flex-col items-center gap-1 group cursor-pointer" onclick="filterByHour('11:00')">
+<span class="text-xs font-bold text-primary">1</span>
+<div class="w-full max-w-[42px] bg-primary-container h-24 rounded-t shadow-sm group-hover:bg-primary transition-all group-hover:scale-y-105 origin-bottom"></div>
+<span class="text-[11px] font-bold text-primary">11:00</span>
+</div>
+<!-- 12:00 -->
+<div class="flex-1 flex flex-col items-center gap-1 group">
+<span class="text-xs text-outline font-semibold opacity-0 group-hover:opacity-100 transition-opacity">0</span>
+<div class="w-full max-w-[42px] bg-slate-200/70 h-1 rounded-t group-hover:bg-primary/40 transition-colors"></div>
+<span class="text-[11px] font-semibold text-outline">12:00</span>
+</div>
+<!-- 13:00 -->
+<div class="flex-1 flex flex-col items-center gap-1 group">
+<span class="text-xs text-outline font-semibold opacity-0 group-hover:opacity-100 transition-opacity">0</span>
+<div class="w-full max-w-[42px] bg-slate-200/70 h-1 rounded-t group-hover:bg-primary/40 transition-colors"></div>
+<span class="text-[11px] font-semibold text-outline">13:00</span>
+</div>
+<!-- 14:00 (Count: 1) -->
+<div class="flex-1 flex flex-col items-center gap-1 group cursor-pointer" onclick="filterByHour('14:00')">
+<span class="text-xs font-bold text-primary">1</span>
+<div class="w-full max-w-[42px] bg-primary-container h-24 rounded-t shadow-sm group-hover:bg-primary transition-all group-hover:scale-y-105 origin-bottom"></div>
+<span class="text-[11px] font-bold text-primary">14:00</span>
+</div>
+<!-- 15:00 -->
+<div class="flex-1 flex flex-col items-center gap-1 group">
+<span class="text-xs text-outline font-semibold opacity-0 group-hover:opacity-100 transition-opacity">0</span>
+<div class="w-full max-w-[42px] bg-slate-200/70 h-1 rounded-t group-hover:bg-primary/40 transition-colors"></div>
+<span class="text-[11px] font-semibold text-outline">15:00</span>
+</div>
+</div>
+<!-- Tipe Armada (Hidden by default) -->
+<div class="hidden w-full flex items-end justify-around gap-4 h-36 pt-4 px-6" id="view-tipe">
+<div class="flex flex-col items-center gap-1">
+<span class="text-xs font-bold text-primary">2</span>
+<div class="w-20 bg-secondary h-28 rounded-t"></div>
+<span class="text-xs font-bold text-on-surface">Mobil Pribadi</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="text-xs font-bold text-outline">0</span>
+<div class="w-20 bg-slate-200 h-1 rounded-t"></div>
+<span class="text-xs font-medium text-outline">Blind Van</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="text-xs font-bold text-outline">0</span>
+<div class="w-20 bg-slate-200 h-1 rounded-t"></div>
+<span class="text-xs font-medium text-outline">CDE 4-Roda</span>
+</div>
+</div>
+<!-- Top Supplier (Hidden by default) -->
+<div class="hidden w-full flex items-end justify-around gap-4 h-36 pt-4 px-6" id="view-supplier">
+<div class="flex flex-col items-center gap-1">
+<span class="text-xs font-bold text-primary">1</span>
+<div class="w-24 bg-primary h-24 rounded-t"></div>
+<span class="text-[11px] font-bold text-on-surface text-center">PT MAG NIAGA</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<span class="text-xs font-bold text-primary">1</span>
+<div class="w-24 bg-primary h-24 rounded-t"></div>
+<span class="text-[11px] font-bold text-on-surface text-center">PT MARTINA BERTO</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. SUMMARY ARMADA INBOUND AKTIF BANNER -->
+<div class="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/40 shadow-sm space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+<h3 class="font-title-lg text-title-lg font-bold text-on-surface uppercase tracking-tight">
+            SUMMARY ARMADA INBOUND AKTIF
+          </h3>
+</div>
+<!-- SLA Threshold Badges -->
+<div class="flex flex-wrap items-center gap-2">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+            SLA ANTRIAN
+            <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-extrabold text-[10px]">≤2 Jam</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+<span class="material-symbols-outlined text-sm" data-icon="inventory">inventory</span>
+            SLA BONGKAR
+            <span class="px-1.5 py-0.5 rounded bg-amber-600 text-white font-extrabold text-[10px]">≤4 Jam</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+<span class="material-symbols-outlined text-sm" data-icon="local_shipping">local_shipping</span>
+            SLA TURNAROUND
+            <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px]">Max 16 Jam</span>
+</div>
+</div>
+</div>
+<!-- Empty Active State Bar -->
+<div class="py-5 px-4 rounded-lg bg-surface border border-dashed border-outline-variant text-center">
+<p class="text-on-surface-variant font-label-md text-label-md">
+          Tidak ada armada yang sedang aktif di area gudang saat ini.
+        </p>
+</div>
+</div>
+<!-- 6. TABEL MONITORING ANTRIAN INBOUND -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-sm overflow-hidden">
+<!-- Table Header & Controls Bar -->
+<div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-low/50 border-b border-outline-variant/30">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="table_chart">table_chart</span>
+<h3 class="font-title-lg text-title-lg font-extrabold text-on-surface uppercase tracking-tight">
+            TABEL MONITORING ANTRIAN INBOUND
+          </h3>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<!-- Search box -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-outline text-lg" data-icon="search">search</span>
+<input class="pl-8 pr-3 py-1.5 text-xs bg-surface-container-lowest border border-outline-variant/50 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary w-52" id="table-search" oninput="searchTable(this.value)" placeholder="Cari nopol, brand, atau driver..." type="text"/>
+</div>
+<!-- Total Count Badge -->
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-bold text-xs border border-primary/20">
+<span id="badge-count">2</span> Armada Ditampilkan
+          </span>
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg border border-outline-variant/40 bg-surface-container-lowest transition-colors" onclick="refreshData()" title="Reload List">
+<span class="material-symbols-outlined text-base" data-icon="refresh">refresh</span>
+</button>
+</div>
+</div>
+<!-- Scrollable High Density Responsive Table -->
+<div class="overflow-x-auto custom-scroll">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-primary text-on-primary text-[11px] font-extrabold uppercase tracking-wider">
+<th class="py-3 px-4">ANTRIAN</th>
+<th class="py-3 px-4">DETAIL KENDARAAN</th>
+<th class="py-3 px-4">NAMA SUPPLIER</th>
+<th class="py-3 px-4">KONTAK DRIVER</th>
+<th class="py-3 px-4">STATUS &amp; BONGKAR</th>
+<th class="py-3 px-4">LOG TIMESTAMP</th>
+<th class="py-3 px-4">SERVICE LEVEL AGREEMENT</th>
+<th class="py-3 px-4">FEEDBACK INBOUND</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 text-xs" id="inbound-tbody">
+<!-- ROW 1: ANTRIAN #002 -->
+<tr class="hover:bg-blue-50/50 transition-colors" id="row-002">
+<!-- Antrian -->
+<td class="py-3 px-4 align-top">
+<span class="inline-block px-2.5 py-1 rounded-full bg-primary text-on-primary font-black text-xs">
+                  #002
+                </span>
+<div class="mt-2 text-outline flex items-center gap-1 font-medium">
+<span class="material-symbols-outlined text-xs" data-icon="calendar_today">calendar_today</span>
+                  6 November 2026
+                </div>
+<button class="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-surface rounded border border-outline-variant text-primary font-bold hover:bg-primary hover:text-on-primary transition-all" onclick="openPhotoModal('B 1614 DZJ', 'PT MAG NIAGA INDONESIA')">
+<span class="material-symbols-outlined text-xs" data-icon="photo_camera">photo_camera</span>
+                  Lihat Foto
+                </button>
+</td>
+<!-- Detail Kendaraan -->
+<td class="py-3 px-4 align-top">
+<div class="font-bold text-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant/40 inline-block font-mono">
+                  B 1614 DZJ
+                </div>
+<div class="mt-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-primary font-bold border border-blue-200 text-[11px]">
+<span class="material-symbols-outlined text-xs" data-icon="directions_car">directions_car</span>
+                    MOBIL PRIBADI
+                  </span>
+</div>
+</td>
+<!-- Nama Supplier -->
+<td class="py-3 px-4 align-top">
+<div class="font-extrabold text-on-surface text-sm">
+                  PT MAG NIAGA INDONESIA
+                </div>
+<div class="mt-1 flex items-center gap-1 text-on-surface-variant font-medium">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="sell">sell</span>
+                  Brand: <span class="font-bold text-on-surface">MAANGE, MAGEFY</span>
+</div>
+<!-- Package Matrix -->
+<div class="grid grid-cols-3 gap-1 mt-2 text-center text-[11px] bg-surface rounded p-1 border border-outline-variant/30">
+<div>
+<div class="text-outline text-[10px]">PCS</div>
+<div class="font-bold">-</div>
+</div>
+<div class="border-x border-outline-variant/40">
+<div class="text-outline text-[10px]">KOLI</div>
+<div class="font-bold text-primary">7</div>
+</div>
+<div>
+<div class="text-outline text-[10px]">PALET</div>
+<div class="font-bold text-primary">1</div>
+</div>
+</div>
+<div class="mt-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 rounded font-bold border border-amber-200 text-[11px]">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="warning">warning</span>
+                    Tidak Ada di Jadwal
+                  </span>
+</div>
+</td>
+<!-- Kontak Driver -->
+<td class="py-3 px-4 align-top">
+<div class="flex items-center gap-1.5 font-bold text-on-surface">
+<span class="material-symbols-outlined text-outline text-base" data-icon="badge">badge</span>
+                  ANDREAS
+                </div>
+<a class="mt-1.5 inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 hover:bg-emerald-100 transition-colors" href="https://wa.me/6285282917667" target="_blank">
+<span class="material-symbols-outlined text-xs" data-icon="chat">chat</span>
+                  085282917667
+                </a>
+</td>
+<!-- Status & Bongkar -->
+<td class="py-3 px-4 align-top space-y-1.5">
+<div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-200">
+<span class="material-symbols-outlined text-xs" data-icon="check_circle">check_circle</span>
+                    KELUAR (SELESAI)
+                  </span>
+</div>
+<div class="p-1.5 bg-surface-container-low rounded border border-outline-variant/40 text-[11px]">
+<div class="flex items-center gap-1 text-primary font-bold">
+<span class="material-symbols-outlined text-xs" data-icon="task">task</span>
+                    Done SJ/PO/DO
+                  </div>
+<div class="text-outline text-[10px]">(QC + Foto &amp; PDF SJ/DO)</div>
+</div>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-[11px] transition-colors" onclick="exportPdf('#002', 'PT MAG NIAGA INDONESIA')">
+<span class="material-symbols-outlined text-xs" data-icon="picture_as_pdf">picture_as_pdf</span>
+                  Export PDF SJ/PO/DO
+                </button>
+<div class="text-[10px] text-outline pt-1 space-y-0.5">
+<div>QC: <span class="font-semibold text-on-surface">HRYGIAN SABILAH ROSAD EDNA</span></div>
+<div>Gate-In: <span class="font-semibold text-on-surface">MUHAMAD YUSUP</span></div>
+<div>Gate-Out: <span class="font-semibold text-on-surface">MUHAMAD YUSUP</span></div>
+</div>
+</td>
+<!-- Log Timestamp -->
+<td class="py-3 px-4 align-top">
+<div class="grid grid-cols-2 gap-1 text-[11px] font-mono">
+<div class="bg-blue-50 text-primary font-bold px-1.5 py-0.5 rounded border border-blue-200">
+                    IN: 14:55:36
+                  </div>
+<div class="bg-amber-50 text-amber-800 font-bold px-1.5 py-0.5 rounded border border-amber-200">
+                    START: 15:01:56
+                  </div>
+<div class="bg-emerald-50 text-emerald-800 font-bold px-1.5 py-0.5 rounded border border-emerald-200">
+                    FIN: 15:02:01
+                  </div>
+<div class="bg-slate-100 text-on-surface font-bold px-1.5 py-0.5 rounded border border-slate-300">
+                    OUT: 15:02:19
+                  </div>
+</div>
+</td>
+<!-- Service Level Agreement -->
+<td class="py-3 px-4 align-top">
+<div class="p-2 bg-surface rounded-lg border border-outline-variant/30 space-y-1.5">
+<div class="flex items-center justify-between pb-1 border-b border-outline-variant/20">
+<span class="font-bold text-primary flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-xs" data-icon="verified_user">verified_user</span>
+                      PERFORMA SLA
+                    </span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                      All On-Time
+                    </span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="schedule">schedule</span>
+                      ANTRIAN
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:06:20)</span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="forklift">forklift</span>
+                      BONGKAR
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:00:05)</span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="timer">timer</span>
+                      TURNAROUND
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:06:43)</span>
+</div>
+</div>
+</td>
+<!-- Feedback Inbound -->
+<td class="py-3 px-4 align-top">
+<div class="text-[11px] text-outline">Tidak Ada Kendala</div>
+<button class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 font-bold text-[11px] transition-colors" onclick="triggerFeedbackModal('#002', 'PT MAG NIAGA INDONESIA')">
+<span class="material-symbols-outlined text-xs" data-icon="support_agent">support_agent</span>
+                  FU Seller/BD
+                </button>
+</td>
+</tr>
+<!-- ROW 2: ANTRIAN #001 -->
+<tr class="hover:bg-blue-50/50 transition-colors" id="row-001">
+<!-- Antrian -->
+<td class="py-3 px-4 align-top">
+<span class="inline-block px-2.5 py-1 rounded-full bg-primary text-on-primary font-black text-xs">
+                  #001
+                </span>
+<div class="mt-2 text-outline flex items-center gap-1 font-medium">
+<span class="material-symbols-outlined text-xs" data-icon="calendar_today">calendar_today</span>
+                  6 November 2026
+                </div>
+<button class="mt-2 inline-flex items-center gap-1 px-2 py-1 bg-surface rounded border border-outline-variant text-primary font-bold hover:bg-primary hover:text-on-primary transition-all" onclick="openPhotoModal('B 1800 ROX', 'PT MARTINA BERTO CABANG BOGOR')">
+<span class="material-symbols-outlined text-xs" data-icon="photo_camera">photo_camera</span>
+                  Lihat Foto
+                </button>
+</td>
+<!-- Detail Kendaraan -->
+<td class="py-3 px-4 align-top">
+<div class="font-bold text-sm text-on-surface bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant/40 inline-block font-mono">
+                  B 1800 ROX
+                </div>
+<div class="mt-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-primary font-bold border border-blue-200 text-[11px]">
+<span class="material-symbols-outlined text-xs" data-icon="directions_car">directions_car</span>
+                    MOBIL PRIBADI
+                  </span>
+</div>
+</td>
+<!-- Nama Supplier -->
+<td class="py-3 px-4 align-top">
+<div class="font-extrabold text-on-surface text-sm">
+                  PT MARTINA BERTO CABANG BOGOR
+                </div>
+<div class="mt-1 flex items-center gap-1 text-on-surface-variant font-medium">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="sell">sell</span>
+                  Brand: <span class="font-bold text-on-surface">SARIAYU</span>
+</div>
+<!-- Package Matrix -->
+<div class="grid grid-cols-3 gap-1 mt-2 text-center text-[11px] bg-surface rounded p-1 border border-outline-variant/30">
+<div>
+<div class="text-outline text-[10px]">PCS</div>
+<div class="font-bold text-primary">42</div>
+</div>
+<div class="border-x border-outline-variant/40">
+<div class="text-outline text-[10px]">KOLI</div>
+<div class="font-bold">-</div>
+</div>
+<div>
+<div class="text-outline text-[10px]">PALET</div>
+<div class="font-bold text-primary">1</div>
+</div>
+</div>
+<div class="mt-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 rounded font-bold border border-amber-200 text-[11px]">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="warning">warning</span>
+                    Tidak Ada di Jadwal
+                  </span>
+</div>
+</td>
+<!-- Kontak Driver -->
+<td class="py-3 px-4 align-top">
+<div class="flex items-center gap-1.5 font-bold text-on-surface">
+<span class="material-symbols-outlined text-outline text-base" data-icon="badge">badge</span>
+                  FITRI
+                </div>
+<a class="mt-1.5 inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 hover:bg-emerald-100 transition-colors" href="https://wa.me/6285885619175" target="_blank">
+<span class="material-symbols-outlined text-xs" data-icon="chat">chat</span>
+                  085885619175
+                </a>
+</td>
+<!-- Status & Bongkar -->
+<td class="py-3 px-4 align-top space-y-1.5">
+<div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-200">
+<span class="material-symbols-outlined text-xs" data-icon="check_circle">check_circle</span>
+                    KELUAR (SELESAI)
+                  </span>
+</div>
+<div class="p-1.5 bg-surface-container-low rounded border border-outline-variant/40 text-[11px]">
+<div class="flex items-center gap-1 text-primary font-bold">
+<span class="material-symbols-outlined text-xs" data-icon="task">task</span>
+                    Done SJ/PO/DO
+                  </div>
+<div class="text-outline text-[10px]">(QC + Foto &amp; PDF SJ/DO)</div>
+</div>
+<button class="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-[11px] transition-colors" onclick="exportPdf('#001', 'PT MARTINA BERTO CABANG BOGOR')">
+<span class="material-symbols-outlined text-xs" data-icon="picture_as_pdf">picture_as_pdf</span>
+                  Export PDF SJ/PO/DO
+                </button>
+<div class="text-[10px] text-outline pt-1 space-y-0.5">
+<div>QC: <span class="font-semibold text-on-surface">MUHAMAD ARGIA FEBRIYANSYAH</span></div>
+<div>Gate-In: <span class="font-semibold text-on-surface">MUHAMAD YUSUP</span></div>
+<div>Gate-Out: <span class="font-semibold text-on-surface">RAHMAT ANGGI MAWARDI</span></div>
+</div>
+</td>
+<!-- Log Timestamp -->
+<td class="py-3 px-4 align-top">
+<div class="grid grid-cols-2 gap-1 text-[11px] font-mono">
+<div class="bg-blue-50 text-primary font-bold px-1.5 py-0.5 rounded border border-blue-200">
+                    IN: 11:10:46
+                  </div>
+<div class="bg-amber-50 text-amber-800 font-bold px-1.5 py-0.5 rounded border border-amber-200">
+                    START: 11:13:23
+                  </div>
+<div class="bg-emerald-50 text-emerald-800 font-bold px-1.5 py-0.5 rounded border border-emerald-200">
+                    FIN: 11:13:12
+                  </div>
+<div class="bg-slate-100 text-on-surface font-bold px-1.5 py-0.5 rounded border border-slate-300">
+                    OUT: 11:20:27
+                  </div>
+</div>
+</td>
+<!-- Service Level Agreement -->
+<td class="py-3 px-4 align-top">
+<div class="p-2 bg-surface rounded-lg border border-outline-variant/30 space-y-1.5">
+<div class="flex items-center justify-between pb-1 border-b border-outline-variant/20">
+<span class="font-bold text-primary flex items-center gap-1 text-[11px]">
+<span class="material-symbols-outlined text-xs" data-icon="verified_user">verified_user</span>
+                      PERFORMA SLA
+                    </span>
+<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                      All On-Time
+                    </span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="schedule">schedule</span>
+                      ANTRIAN
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:02:37)</span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-amber-600" data-icon="forklift">forklift</span>
+                      BONGKAR
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:00:00)</span>
+</div>
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="timer">timer</span>
+                      TURNAROUND
+                    </span>
+<span class="text-emerald-700 font-bold bg-emerald-50 px-1 rounded">ONTIME (00:09:41)</span>
+</div>
+</div>
+</td>
+<!-- Feedback Inbound -->
+<td class="py-3 px-4 align-top">
+<div class="text-[11px] text-outline">Tidak Ada Kendala</div>
+<button class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 font-bold text-[11px] transition-colors" onclick="triggerFeedbackModal('#001', 'PT MARTINA BERTO CABANG BOGOR')">
+<span class="material-symbols-outlined text-xs" data-icon="support_agent">support_agent</span>
+                  FU Seller/BD
+                </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Pagination / Quick Summary -->
+<div class="p-3 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between text-xs text-outline">
+<div>
+          Menampilkan <span class="font-bold text-on-surface">1 - 2</span> dari total <span class="font-bold text-on-surface">2</span> antrian tervalidasi
+        </div>
+<div class="flex items-center gap-1">
+<button class="px-2.5 py-1 rounded border border-outline-variant/50 bg-surface-container-lowest disabled:opacity-40" disabled="">Sebelumnya</button>
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-bold">1</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant/50 bg-surface-container-lowest disabled:opacity-40" disabled="">Selanjutnya</button>
+</div>
+</div>
+</div>
+</main>
+<!-- MOBILE BOTTOM NAVIGATION (Shared Component: BottomNavBar, md:hidden) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-16 px-space-sm bg-surface-container-lowest shadow-md">
+<!-- Beranda -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-space-md py-space-xs font-label-sm text-label-sm" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="home">home</span>
+<span>Beranda</span>
+</a>
+<!-- Inbound (Active for Dashboard Inbound intent) -->
+<a class="flex flex-col items-center justify-center bg-primary-fixed text-on-primary-fixed rounded-xl px-space-md py-space-xs font-label-sm text-label-sm font-bold" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="analytics">analytics</span>
+<span>Inbound</span>
+</a>
+<!-- Schedule -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-space-md py-space-xs font-label-sm text-label-sm" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="calendar_today">calendar_today</span>
+<span>Schedule</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-space-md py-space-xs font-label-sm text-label-sm" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="person">person</span>
+<span>Profile</span>
+</a>
+</nav>
+<!-- MODAL: DOKUMENTASI FOTO ARMADA & SURAT JALAN -->
+<div class="fixed inset-0 z-50 hidden flex items-center justify-center bg-inverse-surface/60 backdrop-blur-sm p-4" id="modal-photo">
+<div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-outline-variant/40 space-y-4">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="photo_library">photo_library</span>
+<h4 class="font-title-lg text-title-lg font-bold text-on-surface">Dokumentasi Inbound</h4>
+</div>
+<button class="p-1 rounded-lg hover:bg-surface-container text-outline" onclick="closeModal('modal-photo')">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<div class="space-y-2">
+<p class="text-xs text-outline">Kendaraan: <span class="font-bold text-on-surface" id="modal-photo-nopol"></span></p>
+<p class="text-xs text-outline">Supplier: <span class="font-bold text-on-surface" id="modal-photo-supplier"></span></p>
+<!-- Photo Container Placeholder -->
+<div class="h-56 bg-surface-container-low rounded-xl border-2 border-dashed border-outline-variant/60 flex flex-col items-center justify-center p-4 text-center">
+<span class="material-symbols-outlined text-primary text-5xl mb-2" data-icon="verified">verified</span>
+<p class="font-label-md text-label-md font-bold text-on-surface">Foto Armada Gate-In &amp; Surat Jalan Terverifikasi</p>
+<p class="text-xs text-outline mt-1">Dokumen PO/DO, segel fisik, dan palet telah dicek oleh tim QC.</p>
+</div>
+</div>
+<div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/20">
+<button class="px-4 py-2 rounded-lg bg-surface border border-outline-variant text-on-surface-variant font-label-md text-label-md hover:bg-surface-container" onclick="closeModal('modal-photo')">
+          Tutup
+        </button>
+<button class="px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container" onclick="alert('Mengunduh arsip foto resolusi tinggi...'); closeModal('modal-photo');">
+          Unduh Semua Foto
+        </button>
+</div>
+</div>
+</div>
+<!-- MODAL: EXPORT PDF -->
+<div class="fixed inset-0 z-50 hidden flex items-center justify-center bg-inverse-surface/60 backdrop-blur-sm p-4" id="modal-pdf">
+<div class="bg-surface-container-lowest rounded-2xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/40 space-y-4">
+<div class="flex items-center gap-3 text-rose-600">
+<span class="material-symbols-outlined text-3xl" data-icon="picture_as_pdf">picture_as_pdf</span>
+<h4 class="font-title-lg text-title-lg font-bold text-on-surface">Ekspor Surat Jalan / PO</h4>
+</div>
+<p class="text-sm text-outline">
+        Membuat berkas resmi PDF untuk <span class="font-bold text-on-surface" id="modal-pdf-nopol"></span> dari <span class="font-bold text-on-surface" id="modal-pdf-supplier"></span>.
+      </p>
+<div class="p-3 bg-surface rounded-lg border border-outline-variant/30 text-xs space-y-1">
+<div class="flex justify-between"><span>Format:</span><span class="font-bold">Dokumen Digital Bersertifikasi</span></div>
+<div class="flex justify-between"><span>Fasilitas:</span><span class="font-bold">Bekasi Hub (WH-BKS-01)</span></div>
+<div class="flex justify-between"><span>QC Inspector:</span><span class="font-bold">Verified Digital Signature</span></div>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button class="px-4 py-2 rounded-lg bg-surface border border-outline-variant text-on-surface-variant text-xs" onclick="closeModal('modal-pdf')">
+          Batal
+        </button>
+<button class="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-container" onclick="alert('PDF Surat Jalan berhasil diekspor!'); closeModal('modal-pdf');">
+          Konfirmasi &amp; Unduh
+        </button>
+</div>
+</div>
+</div>
+<!-- MODAL: CREATE INBOUND PLAN -->
+<div class="fixed inset-0 z-50 hidden flex items-center justify-center bg-inverse-surface/60 backdrop-blur-sm p-4" id="modal-plan">
+<div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-outline-variant/40 space-y-4">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+<h4 class="font-title-lg text-title-lg font-bold text-on-surface">Buat Rencana Inbound Baru</h4>
+<button class="p-1 rounded-lg hover:bg-surface-container text-outline" onclick="closeModal('modal-plan')">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<form class="space-y-3 text-xs" onsubmit="event.preventDefault(); alert('Inbound Plan berhasil didaftarkan ke sistem Bekasi Hub!'); closeModal('modal-plan');">
+<div>
+<label class="block font-bold text-on-surface mb-1">Nama Supplier / Vendor</label>
+<input class="w-full rounded-lg border-outline-variant focus:border-primary text-xs" placeholder="Contoh: PT Sumber Rejeki Logistik" required="" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block font-bold text-on-surface mb-1">Nomor Polisi Armada</label>
+<input class="w-full rounded-lg border-outline-variant focus:border-primary text-xs" placeholder="B 1234 XYZ" required="" type="text"/>
+</div>
+<div>
+<label class="block font-bold text-on-surface mb-1">Tipe Kendaraan</label>
+<select class="w-full rounded-lg border-outline-variant focus:border-primary text-xs">
+<option>Mobil Pribadi</option>
+<option>Blind Van</option>
+<option>CDE 4-Roda</option>
+<option>CDD 6-Roda</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label class="block font-bold text-on-surface mb-1">Estimasi Jam Tiba</label>
+<input class="w-full rounded-lg border-outline-variant focus:border-primary text-xs" type="time" value="16:00"/>
+</div>
+<div>
+<label class="block font-bold text-on-surface mb-1">Target Docking</label>
+<select class="w-full rounded-lg border-outline-variant focus:border-primary text-xs">
+<option>Dock 01 (Bekasi Inbound)</option>
+<option>Dock 02 (Bekasi Inbound)</option>
+<option>Dock 03 (Fast Track QC)</option>
+</select>
+</div>
+</div>
+<div class="flex justify-end gap-2 pt-3 border-t border-outline-variant/30">
+<button class="px-4 py-2 rounded-lg bg-surface border border-outline-variant text-on-surface-variant font-medium" onclick="closeModal('modal-plan')" type="button">Batal</button>
+<button class="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-bold" type="submit">Simpan Jadwal</button>
+</div>
+</form>
+</div>
+</div>
+<!-- JAVASCRIPT: INTERACTIVE CONTROLS -->
+<script>
+    // Live WIB Clock
+    function updateClock() {
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) {
+        const now = new Date();
+        const hrs = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        const sec = String(now.getSeconds()).padStart(2, '0');
+        clockEl.textContent = `${hrs}:${min}:${sec} WIB`;
+      }
+    }
+    setInterval(updateClock, 1000);
+
+    // Modal Control Functions
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    function openPhotoModal(nopol, supplier) {
+      document.getElementById('modal-photo-nopol').textContent = nopol;
+      document.getElementById('modal-photo-supplier').textContent = supplier;
+      openModal('modal-photo');
+    }
+
+    function exportPdf(nopol, supplier) {
+      document.getElementById('modal-pdf-nopol').textContent = nopol;
+      document.getElementById('modal-pdf-supplier').textContent = supplier;
+      openModal('modal-pdf');
+    }
+
+    function triggerFeedbackModal(nopol, supplier) {
+      alert(`Membuka kanal komunikasi Follow Up Seller/BD untuk ${supplier} (Armada ${nopol}). Tiket status: CLOSED / RESOLVED.`);
+    }
+
+    // Chart Tabs Switcher
+    function switchTrafficTab(type) {
+      const jamBtn = document.getElementById('tab-jam');
+      const tipeBtn = document.getElementById('tab-tipe');
+      const suppBtn = document.getElementById('tab-supplier');
+
+      const viewJam = document.getElementById('view-jam');
+      const viewTipe = document.getElementById('view-tipe');
+      const viewSupp = document.getElementById('view-supplier');
+
+      [jamBtn, tipeBtn, suppBtn].forEach(b => {
+        b.className = 'px-3 py-1 font-medium text-on-surface-variant hover:text-primary transition-colors';
+      });
+
+      viewJam.classList.add('hidden');
+      viewTipe.classList.add('hidden');
+      viewSupp.classList.add('hidden');
+
+      if (type === 'jam') {
+        jamBtn.className = 'px-3 py-1 font-bold rounded-md bg-primary text-on-primary shadow-sm transition-all';
+        viewJam.classList.remove('hidden');
+      } else if (type === 'tipe') {
+        tipeBtn.className = 'px-3 py-1 font-bold rounded-md bg-primary text-on-primary shadow-sm transition-all';
+        viewTipe.classList.remove('hidden');
+      } else if (type === 'supplier') {
+        suppBtn.className = 'px-3 py-1 font-bold rounded-md bg-primary text-on-primary shadow-sm transition-all';
+        viewSupp.classList.remove('hidden');
+      }
+    }
+
+    // Filter by Hour from bar chart
+    function filterByHour(hour) {
+      const searchInput = document.getElementById('table-search');
+      if (searchInput) {
+        if (hour === '11:00') {
+          searchInput.value = '11:';
+          searchTable('11:');
+        } else if (hour === '14:00') {
+          searchInput.value = '14:';
+          searchTable('14:');
+        }
+      }
+    }
+
+    // Interactive Fleet Filter
+    function filterFleet(filterType) {
+      const row001 = document.getElementById('row-001');
+      const row002 = document.getElementById('row-002');
+      const badgeCount = document.getElementById('badge-count');
+
+      if (filterType === 'all' || filterType === 'completed') {
+        row001.style.display = '';
+        row002.style.display = '';
+        badgeCount.textContent = '2';
+      } else if (filterType === 'active') {
+        row001.style.display = 'none';
+        row002.style.display = 'none';
+        badgeCount.textContent = '0';
+        alert('Informasi: Saat ini tidak ada armada aktif di gudang (Semua telah gate-out selesai).');
+      } else if (filterType === 'rejected') {
+        row001.style.display = 'none';
+        row002.style.display = 'none';
+        badgeCount.textContent = '0';
+        alert('Informasi: Tidak ada armada yang berstatus ditolak / rejected hari ini.');
+      }
+    }
+
+    // Interactive Table Search
+    function searchTable(query) {
+      const term = query.toLowerCase().trim();
+      const rows = document.querySelectorAll('#inbound-tbody tr');
+      let visible = 0;
+
+      rows.forEach(r => {
+        const text = r.innerText.toLowerCase();
+        if (text.includes(term)) {
+          r.style.display = '';
+          visible++;
+        } else {
+          r.style.display = 'none';
+        }
+      });
+      document.getElementById('badge-count').textContent = visible;
+    }
+
+    // Refresh simulation
+    function refreshData() {
+      const badge = document.getElementById('badge-count');
+      badge.textContent = '2';
+      document.getElementById('table-search').value = '';
+      document.querySelectorAll('#inbound-tbody tr').forEach(r => r.style.display = '');
+      
+      const arc = document.getElementById('donut-arc');
+      if (arc) {
+        arc.style.strokeDasharray = '0, 100';
+        setTimeout(() => {
+          arc.style.strokeDasharray = '100, 100';
+        }, 150);
+      }
+    }
+
+    function refreshSlaChart() {
+      const arc = document.getElementById('donut-arc');
+      if (arc) {
+        arc.style.strokeDasharray = '0, 100';
+        setTimeout(() => {
+          arc.style.strokeDasharray = '100, 100';
+        }, 120);
+      }
+    }
+  </script>
+</body></html>

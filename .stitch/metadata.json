@@ -1,0 +1,52 @@
+{
+  "projectId": "4102966748514332920",
+  "projectUrl": "https://stitch.withgoogle.com/projects/4102966748514332920",
+  "designSystemName": "Oxygen Commerce IMS",
+  "designSystemAssetId": "b71ba975baad4824b42445950e63aee5",
+  "status": "synced",
+  "updatedAt": "2026-12-11T15:00:00.000Z",
+  "screens": [
+    {
+      "id": "ee80ef42fc864dd9b3627be417956cc6",
+      "title": "Oxygen IMS - Desktop Portal (Warehouse Bekasi)",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "id": "10df8522a32e4af88331aa2bdb4ffdb3",
+      "title": "Oxygen IMS - Mobile Login (Warehouse Bekasi)",
+      "deviceType": "MOBILE",
+      "width": 390,
+      "height": 884
+    },
+    {
+      "id": "83c971f636a04c408c6292a6f2ae8829",
+      "title": "Oxygen IMS - Beranda Dynamic Sidebar (Warehouse Bekasi)",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024
+    },
+    {
+      "id": "3f746ba753c24240a62735d6617d8b1b",
+      "title": "Oxygen IMS - Mobile Beranda (Warehouse Bekasi)",
+      "deviceType": "MOBILE",
+      "width": 390,
+      "height": 1046
+    },
+    {
+      "id": "f13a91d4b3664c19a06232106bd30439",
+      "title": "Oxygen IMS - Dashboard Inbound (Warehouse Bekasi)",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1931
+    },
+    {
+      "id": "49c9043a0c9444a590bbf823a15d15c4",
+      "title": "Oxygen IMS - Mobile Dashboard Inbound",
+      "deviceType": "MOBILE",
+      "width": 390,
+      "height": 1908
+    }
+  ]
+}

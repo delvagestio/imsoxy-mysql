@@ -55,3 +55,16 @@
 - **Viewport:** `<meta name="viewport" content="width=device-width, initial-scale=1.0">` without `user-scalable=no` or `maximum-scale=1.0` so mobile users can pinch-to-zoom freely.
 - **Script Loading:** `cdn.tailwindcss.com` and `/boot-session.js` stay synchronous in `<head>` to prevent FOUC and auth flash before first paint. Heavy libraries (`Chart.js`, `jsPDF`, `jsPDF-AutoTable`, `SheetJS/XLSX`) load with `defer` since they are invoked only inside user-triggered handlers.
 - **Media Sizing:** Every `<img>` declares explicit `width` and `height` attributes (or fixed aspect container) and descriptive `alt` text. Above-the-fold warehouse hero photos use `fetchpriority="high"`.
+
+## 7. Stitch MCP Reference
+
+- **Stitch Project:** `projects/4102966748514332920` (`IMS - Oxygen Commerce`)
+- **Design System Asset:** `assets/b71ba975baad4824b42445950e63aee5` (`Oxygen Commerce IMS`, created from `DESIGN.md`)
+- **Synced Design Screens (`.stitch/designs/`):**
+  - `ee80ef42fc864dd9b3627be417956cc6` — Oxygen IMS - Desktop Portal (Warehouse Bekasi) (`DESKTOP`)
+  - `10df8522a32e4af88331aa2bdb4ffdb3` — Oxygen IMS - Mobile Login (Warehouse Bekasi) (`MOBILE`)
+  - `83c971f636a04c408c6292a6f2ae8829` — Oxygen IMS - Beranda Dynamic Sidebar (Warehouse Bekasi) (`DESKTOP`)
+  - `3f746ba753c24240a62735d6617d8b1b` — Oxygen IMS - Mobile Beranda (Warehouse Bekasi) (`MOBILE`)
+  - `f13a91d4b3664c19a06232106bd30439` — Oxygen IMS - Dashboard Inbound (Warehouse Bekasi) (`DESKTOP`)
+  - `49c9043a0c9444a590bbf823a15d15c4` — Oxygen IMS - Mobile Dashboard Inbound (`MOBILE`)
+
