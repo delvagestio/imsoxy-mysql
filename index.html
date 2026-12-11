@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Oxygen Commerce IMS</title>
   <meta name="description" content="Oxygen Commerce IMS - Sistem manajemen kedatangan armada, pencatatan gate-in & gate-out, proses bongkar QC, dan pemantauan performa SLA." />
   <meta property="og:title" content="Oxygen Commerce IMS" />
@@ -13,10 +13,10 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 6 26 A 44 44 0 0 0 94 26 L 70 26 A 20 20 0 0 1 30 26 Z' fill='%230077d8'/%3E%3C/svg%3E">
   <!-- Tailwind CSS, Chart.js, jsPDF, & SheetJS (Excel .xlsx) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -44,7 +44,7 @@
         <button id="btnHeaderLogo" type="button" onclick="handleHeaderLogoClick()"
           class="flex items-center gap-2 sm:gap-2.5 bg-transparent hover:opacity-90 active:scale-95 p-0 border-0 shadow-none transition-all duration-200 focus:outline-none shrink-0 cursor-pointer select-none"
           title="Klik Logo Oxygen Commerce untuk Kembali ke Beranda">
-          <img alt="Oxygen Commerce" class="h-7 sm:h-8 w-auto object-contain max-w-[120px] shrink-0" src="/oxygen-commerce-logo.png">
+          <img alt="Oxygen Commerce" width="120" height="32" class="h-7 sm:h-8 w-auto object-contain max-w-[120px] shrink-0" src="/oxygen-commerce-logo.png">
           <div class="flex flex-col justify-center text-left leading-none shrink-0">
             <span class="text-[15px] sm:text-[16px] font-extrabold text-[#1d236e] tracking-tight leading-tight">IMS</span>
             <span class="text-[9px] sm:text-[9.5px] font-bold text-[#0077d8] tracking-tight leading-none mt-0.5 whitespace-nowrap">Inbound Management System</span>
@@ -182,17 +182,17 @@
   </header>
 
   <!-- BACKDROP AREA KOSONG (Untuk Mobile Drawer) -->
-  <div id="sidebarBackdrop" onclick="closeSidebarExplicit()" class="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] z-40 hidden lg:hidden"></div>
+  <div id="sidebarBackdrop" onclick="closeSidebarExplicit()" class="fixed inset-0 bg-slate-900/35 z-40 hidden lg:hidden"></div>
 
   <!-- ================= TOMBOL INTERAKTIF SIDEBAR DESKTOP (OPSI 4 - MINIMAL ELASTIC EDGE STRIP DENGAN KLIK & SLIDE / DRAG) ================= -->
-  <div id="sidebarEdgeToggleBtn" aria-expanded="false" data-open="false"
+  <button id="sidebarEdgeToggleBtn" type="button" aria-expanded="false" aria-label="Buka atau tutup sidebar menu" data-open="false"
     title="Buka Sidebar (Klik atau Geser ke Kanan)"
     class="hidden lg:flex group fixed left-0 top-1/2 -translate-y-1/2 z-[46] h-14 w-2.5 hover:w-6 bg-gradient-to-b from-[#1d236e] via-[#0045c7] to-[#0077d8] hover:from-[#151a54] hover:to-[#005bb5] text-white rounded-r-lg shadow-sm border-y border-r border-sky-300/40 items-center justify-center cursor-pointer select-none touch-none transition-[width,left,background-color] duration-300 ease-in-out">
     <div class="flex flex-col items-center justify-center gap-0.5 pointer-events-none">
       <span id="sidebarEdgeGripLine" class="w-0.5 h-3 bg-white/60 rounded-full group-hover:hidden transition-all"></span>
       <i id="sidebarEdgeToggleIcon" class="fa-solid fa-chevron-right text-[9px] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"></i>
     </div>
-  </div>
+  </button>
 
   <!-- ================= PUSH LAYOUT DYNAMIC SIDEBAR (STITCH DESKTOP 23500563eb8b4ce7bfc02e5bad2c9069 — TEMA OXYGEN SIGNATURE OPSI 1) ================= -->
   <aside id="appSidebar" class="fixed top-14 lg:top-16 left-0 bottom-0 w-72 bg-white border-r border-[#d0e2f5] z-[45] transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between overflow-hidden select-none font-['Plus_Jakarta_Sans']">
@@ -205,10 +205,10 @@
         <button type="button" onclick="toggleSidebar(true)" class="w-8 h-8 rounded-lg bg-[#f0f7ff] hover:bg-[#e0f2fe] text-[#1d236e] hover:text-[#0077d8] transition-all flex items-center justify-center border border-[#bae6fd] shadow-xs cursor-pointer" id="toggle-sidebar-expand-btn" title="Perluas Sidebar">
           <span class="material-symbols-outlined text-[18px]">menu</span>
         </button>
-        <div class="flex flex-col items-center gap-1.5 py-1 w-full cursor-pointer hover:opacity-85 transition-opacity" onclick="toggleSidebar(true)" title="Klik untuk membuka sidebar">
-          <img alt="Oxygen Commerce" class="h-6 w-auto max-w-[56px] object-contain" src="/oxygen-commerce-logo.png">
+        <button type="button" aria-label="Perluas sidebar menu" class="flex flex-col items-center gap-1.5 py-1 w-full cursor-pointer hover:opacity-85 transition-opacity bg-transparent border-0" onclick="toggleSidebar(true)" title="Klik untuk membuka sidebar">
+          <img alt="Oxygen Commerce" width="56" height="24" class="h-6 w-auto max-w-[56px] object-contain" src="/oxygen-commerce-logo.png">
           <span class="text-[#1d236e] font-extrabold tracking-tight leading-none text-base">IMS</span>
-        </div>
+        </button>
       </div>
 
       <!-- 1. LIVE SERVER CLOCK & SEARCH WIDGET (Expanded Only) -->
@@ -470,7 +470,7 @@
       <!-- =========================================================================
            A. DESKTOP LOGIN PORTAL (Screen ID: 018fcb539eaa43cdbc5ea90ec1336f80 — OXYGEN SIGNATURE)
            ========================================================================= -->
-      <div id="loginDesktopPortal" class="hidden lg:flex lg:flex-col justify-between h-screen max-h-screen overflow-hidden w-full bg-white text-[#0b1c30] font-['Inter'] selection:bg-[#e0f2fe] selection:text-[#1d236e] antialiased blueprint-grid">
+      <div id="loginDesktopPortal" class="hidden lg:flex lg:flex-col justify-between h-screen max-h-screen overflow-hidden w-full bg-white text-[#0b1c30] font-['Inter'] selection:bg-[#e0f2fe] selection:text-[#1d236e] antialiased">
         <!-- Top Global Bar (Shared Component Anchored Brand Bar — Oxygen Signature) -->
         <header class="relative flex justify-between items-center w-full px-6 py-2.5 bg-white border-b border-[#d0e2f5] z-40 shrink-0">
           <!-- Garis Aksen Atas & Busur Dekoratif Khas Oxygen Commerce (Clipped) -->
@@ -481,7 +481,7 @@
 
           <div class="flex items-center gap-3 relative z-10">
             <div class="flex items-center gap-3">
-              <img alt="Oxygen Commerce" class="h-7 w-auto object-contain" src="/oxygen-commerce-logo.png">
+              <img alt="Oxygen Commerce" width="120" height="28" class="h-7 w-auto object-contain" src="/oxygen-commerce-logo.png">
               <div class="h-5 w-px bg-[#d0e2f5] hidden sm:block"></div>
               <div class="flex flex-col">
                 <span class="text-[13px] leading-[18px] font-bold tracking-tight text-[#1d236e]">IMS <span class="text-[#0077d8] font-medium">| Inbound Management System</span></span>
@@ -530,16 +530,15 @@
               <!-- Live System Header Badge & Headline -->
               <div class="shrink-0 space-y-1.5">
                 <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-[#e0f2fe] border border-[#0077d8]/25">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#0077d8] pulse-dot"></span>
                   <span class="text-[10px] leading-[14px] tracking-[0.05em] font-bold uppercase text-[#1d236e]">Warehouse Inbound Application</span>
                 </div>
-                <h1 class="text-[20px] xl:text-[22px] leading-[26px] font-['Plus_Jakarta_Sans'] font-extrabold text-[#1d236e] tracking-tight">Inbound Management System</h1>
+                <h2 class="text-[20px] xl:text-[22px] leading-[26px] font-['Plus_Jakarta_Sans'] font-extrabold text-[#1d236e] tracking-tight">Inbound Management System</h2>
                 <p class="text-[13px] leading-[18px] text-[#434654] max-w-2xl">Platform operasional untuk input jadwal inbound, antrian armada inbound, pencatatan aktivitas bongkar, dan administrasi inbound di Warehouse Bekasi.</p>
               </div>
 
               <!-- Hero Asset: Clean and Professional Warehouse Photo (Taller & Proportional without scrolling) -->
               <div class="flex-1 min-h-[160px] max-h-[340px] xl:max-h-[420px] relative rounded-xl overflow-hidden border border-[#bae6fd] bg-white shadow-sm">
-                <img alt="Oxygen Inbound Logistics Warehouse Bekasi" class="w-full h-full object-cover object-center" src="/warehouse-bekasi-login.png">
+                <img alt="Oxygen Inbound Logistics Warehouse Bekasi" width="1200" height="800" fetchpriority="high" class="w-full h-full object-cover object-center" src="/warehouse-bekasi-login.png">
                 <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141952]/35 via-transparent to-transparent"></div>
               </div>
 
@@ -699,7 +698,7 @@
             <div class="relative overflow-hidden flex items-center justify-between py-2 px-3.5 bg-white rounded-[12px] border border-[#d0e2f5] shadow-[0_2px_10px_rgba(29,35,110,0.06)]">
               <div class="pointer-events-none absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#1d236e] via-[#0077d8] to-[#3898ec]"></div>
               <div class="flex items-center gap-2">
-                <img alt="Oxygen Commerce" class="h-6 w-auto object-contain" src="/oxygen-commerce-logo.png">
+                <img alt="Oxygen Commerce" width="96" height="24" class="h-6 w-auto object-contain" src="/oxygen-commerce-logo.png">
                 <span class="text-[12px] font-extrabold text-[#1d236e] tracking-tight">IMS</span>
               </div>
               <div class="flex items-center space-x-1.5 text-[#1d236e]">
@@ -718,7 +717,7 @@
             <!-- Warehouse Visual Banner (Compact context card) -->
             <div class="relative w-full rounded-[10px] overflow-hidden border border-[#bae6fd] shadow-sm bg-white group">
               <div class="h-28 w-full relative">
-                <img alt="Warehouse Inbound Bekasi Facility" class="w-full h-full object-cover" src="/warehouse-bekasi-login.png">
+                <img alt="Warehouse Inbound Bekasi Facility" width="1200" height="800" fetchpriority="high" class="w-full h-full object-cover" src="/warehouse-bekasi-login.png">
                 <div class="absolute inset-0 bg-gradient-to-t from-[#141952]/90 via-[#1d236e]/40 to-transparent"></div>
                 <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
                   <div>
@@ -735,7 +734,7 @@
                 <span class="material-symbols-outlined text-[#0077d8] text-[14px]" data-icon="pallet">pallet</span>
                 <span class="text-[11px] leading-[14px] tracking-[0.04em] font-bold text-[#1d236e]">Warehouse Inbound Application</span>
               </div>
-              <h1 class="text-[26px] leading-[32px] tracking-[-0.01em] text-[#1d236e] font-extrabold">Portal Login IMS</h1>
+              <h2 class="text-[26px] leading-[32px] tracking-[-0.01em] text-[#1d236e] font-extrabold">Portal Login IMS</h2>
               <p class="text-[13px] text-[#434654] mt-0.5 leading-snug">
                 Inbound Management System Warehouse Bekasi
               </p>
@@ -871,7 +870,7 @@
                ======================================================================= -->
           <div id="welcomeDesktopView" class="hidden lg:block space-y-6">
             <!-- 1. HERO BANNER SECTION -->
-            <section class="relative bg-white rounded-xl border border-[#d0e2f5] overflow-hidden shadow-xs hero-glow">
+            <section class="relative bg-white rounded-xl border border-[#d0e2f5] overflow-hidden shadow-xs">
               <!-- Garis Aksen Atas & Busur Dekoratif Khas Oxygen Commerce -->
               <div class="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#1d236e] via-[#0077d8] to-[#3898ec] z-20"></div>
               <div class="pointer-events-none absolute -top-24 left-[42%] w-64 h-64 rounded-full border-[22px] border-[#0077d8]/[0.06] z-0"></div>
@@ -915,28 +914,28 @@
 
                       <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
                         <!-- Total Armada -->
-                        <div onclick="switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-[#1d236e] shadow-2xs" title="Klik untuk membuka Monitoring Inbound">
+                        <button type="button" onclick="switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-[#1d236e] shadow-2xs text-left w-full" title="Klik untuk membuka Monitoring Inbound">
                           <div class="absolute top-0 left-0 right-0 h-[3px] bg-[#1d236e]"></div>
                           <span class="text-[11px] leading-[14px] tracking-[0.04em] text-[#434654] group-hover:text-[#1d236e] uppercase block font-bold pt-0.5 transition-colors">Total Armada</span>
                           <div id="homeDesktopTotalArmada" class="text-[26px] leading-[32px] tracking-[-0.01em] text-[#1d236e] font-extrabold mt-0.5 tabular-nums">00</div>
                           <span id="homeDesktopJadwalSplit" class="text-[11px] leading-[14px] text-[#434654] font-semibold">0 Terjadwal &bull; 0 Tidak Terjadwal</span>
-                        </div>
+                        </button>
 
                         <!-- Armada Aktif -->
-                        <div onclick="switchTab('pending')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-[#0077d8] shadow-2xs" title="Klik untuk melihat Armada Aktif di Gudang">
+                        <button type="button" onclick="switchTab('pending')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-[#0077d8] shadow-2xs text-left w-full" title="Klik untuk melihat Armada Aktif di Gudang">
                           <div class="absolute top-0 left-0 right-0 h-[3px] bg-[#0077d8]"></div>
                           <span class="text-[11px] leading-[14px] tracking-[0.04em] text-[#434654] group-hover:text-[#0077d8] uppercase block font-bold pt-0.5 transition-colors">Armada Aktif</span>
                           <div id="homeDesktopArmadaAktif" class="text-[26px] leading-[32px] tracking-[-0.01em] text-[#0077d8] font-extrabold mt-0.5 tabular-nums">00</div>
                           <span class="text-[11px] leading-[14px] text-[#0077d8] font-semibold">Sedang Bongkar</span>
-                        </div>
+                        </button>
 
                         <!-- Armada Selesai -->
-                        <div onclick="switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-emerald-500 shadow-2xs" title="Klik untuk membuka riwayat Armada Selesai">
+                        <button type="button" onclick="switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden p-2.5 rounded-lg bg-white border border-[#d0e2f5] hover:border-emerald-500 shadow-2xs text-left w-full" title="Klik untuk membuka riwayat Armada Selesai">
                           <div class="absolute top-0 left-0 right-0 h-[3px] bg-emerald-500"></div>
                           <span class="text-[11px] leading-[14px] tracking-[0.04em] text-[#434654] group-hover:text-emerald-700 uppercase block font-bold pt-0.5 transition-colors">Armada Selesai</span>
                           <div id="homeDesktopArmadaSelesai" class="text-[26px] leading-[32px] tracking-[-0.01em] text-emerald-700 font-extrabold mt-0.5 tabular-nums">00</div>
                           <span class="text-[11px] leading-[14px] text-emerald-700 font-semibold">Telah Keluar Gudang</span>
-                        </div>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -944,7 +943,7 @@
 
                 <!-- Right Column: Foto Fasilitas Rak Gudang Bekasi -->
                 <div class="lg:col-span-5 relative min-h-[240px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-[#d0e2f5]">
-                  <img alt="Fasilitas Gudang Bekasi" class="w-full h-full object-cover object-center" src="/warehouse-beranda-hero.jpg">
+                  <img alt="Fasilitas Gudang Bekasi" width="1200" height="800" fetchpriority="high" class="w-full h-full object-cover object-center" src="/warehouse-beranda-hero.jpg">
                   <!-- Atmospheric Gradient Overlay -->
                   <div class="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-white/60 via-transparent to-[#141952]/20 pointer-events-none"></div>
                 </div>
@@ -972,7 +971,7 @@
                ======================================================================= -->
           <div id="welcomeMobileView" class="block lg:hidden space-y-3.5 pb-6 max-w-md mx-auto">
             <!-- 1. Hero Card / Sambutan Inbound Desk -->
-            <section class="relative overflow-hidden rounded-2xl bg-white p-3.5 border border-[#d0e2f5] shadow-xs hero-glow oxy-diagonal-stripes-light">
+            <section class="relative overflow-hidden rounded-2xl bg-white p-3.5 border border-[#d0e2f5] shadow-xs oxy-diagonal-stripes-light">
               <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#1d236e] via-[#0077d8] to-[#3898ec]"></div>
               <div class="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full border-[12px] border-[#0077d8]/[0.07]"></div>
 
@@ -983,16 +982,16 @@
                 </span>
                 <span id="homeMobileRolePill" class="px-2 py-0.5 rounded-full bg-white border border-[#d0e2f5] text-[10.5px] font-bold text-[#0077d8] truncate max-w-[140px]">-</span>
               </div>
-              <h1 class="text-[20px] leading-[26px] font-extrabold text-[#1d236e] tracking-tight relative z-10" style="font-family: 'Plus Jakarta Sans', sans-serif;">
+              <h2 class="text-[20px] leading-[26px] font-extrabold text-[#1d236e] tracking-tight relative z-10" style="font-family: 'Plus Jakarta Sans', sans-serif;">
                 Selamat Datang, <span id="homeMobileUserFirstName" class="text-[#0077d8]">Oxygen IMS</span>
-              </h1>
+              </h2>
               <p class="text-[12.5px] leading-[18px] text-[#434654] mt-0.5 relative z-10">
                 Kontrol operasional inbound gudang secara real-time.
               </p>
 
               <!-- Kartu Metrik Inbound Ringkas (Role-Gated) -->
               <div id="homeMobileHeroQuickGrid" class="mt-3 grid grid-cols-2 gap-2 pt-2.5 border-t border-[#d0e2f5]/70 relative z-10">
-                <div id="homeMobileHeroScheduleTile" onclick="switchTab('monitorschedule')" class="bg-[#f0f7ff] border border-[#bae6fd] rounded-xl p-2.5 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform">
+                <button type="button" id="homeMobileHeroScheduleTile" onclick="switchTab('monitorschedule')" class="bg-[#f0f7ff] border border-[#bae6fd] rounded-xl p-2.5 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform text-left w-full">
                   <div class="w-8 h-8 rounded-lg bg-[#1d236e] flex items-center justify-center text-white shrink-0 shadow-2xs">
                     <span class="material-symbols-outlined text-[17px]">calendar_today</span>
                   </div>
@@ -1000,8 +999,8 @@
                     <div class="text-[10.5px] leading-[13px] font-semibold text-[#434654] truncate">Jadwal Inbound</div>
                     <div id="homeMobileJadwalCount" class="text-[13px] leading-[18px] text-[#1d236e] font-extrabold truncate font-mono">0 Armada</div>
                   </div>
-                </div>
-                <div id="homeMobileHeroMonitorTile" onclick="switchTab('monitor')" class="bg-[#f0f7ff] border border-[#bae6fd] rounded-xl p-2.5 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform">
+                </button>
+                <button type="button" id="homeMobileHeroMonitorTile" onclick="switchTab('monitor')" class="bg-[#f0f7ff] border border-[#bae6fd] rounded-xl p-2.5 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform text-left w-full">
                   <div class="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                     <span class="material-symbols-outlined text-[17px]">verified</span>
                   </div>
@@ -1009,7 +1008,7 @@
                     <div class="text-[10.5px] leading-[13px] font-semibold text-[#434654] truncate">SLA Kedatangan</div>
                     <div id="homeMobileSlaStatus" class="text-[13px] leading-[18px] text-emerald-700 font-extrabold truncate font-mono">100% Ontime</div>
                   </div>
-                </div>
+                </button>
               </div>
             </section>
 
@@ -1025,32 +1024,32 @@
                 </span>
               </div>
               <div class="grid grid-cols-3 gap-2">
-                <div id="homeMobileStatTotalCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewMonitoring) switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between">
+                <button type="button" id="homeMobileStatTotalCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewMonitoring) switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between text-left w-full">
                   <div class="absolute top-0 left-0 right-0 h-[2.5px] bg-[#1d236e]"></div>
                   <div class="text-[10.5px] leading-[13px] font-bold text-[#434654]">Total</div>
                   <div class="mt-0.5">
                     <div id="homeMobileTotalArmada" class="font-mono font-extrabold text-[#1d236e] leading-tight text-[20px] tabular-nums">00</div>
                     <p id="homeMobileJadwalSplit" class="text-[#64748b] text-[9.5px] font-medium mt-0.5 leading-tight truncate">0 Jadwal &bull; 0 Non</p>
                   </div>
-                </div>
+                </button>
 
-                <div id="homeMobileStatAktifCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewPending) switchTab('pending')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between">
+                <button type="button" id="homeMobileStatAktifCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewPending) switchTab('pending')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between text-left w-full">
                   <div class="absolute top-0 left-0 right-0 h-[2.5px] bg-[#0077d8]"></div>
                   <div class="text-[10.5px] leading-[13px] font-bold text-[#0077d8]">Aktif</div>
                   <div class="mt-0.5">
                     <div id="homeMobileArmadaAktif" class="font-mono font-extrabold text-[#0077d8] leading-tight text-[20px] tabular-nums">00</div>
                     <p class="text-[#0077d8] text-[9.5px] font-medium mt-0.5 leading-tight truncate">Sedang Bongkar</p>
                   </div>
-                </div>
+                </button>
 
-                <div id="homeMobileStatSelesaiCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewMonitoring) switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between">
+                <button type="button" id="homeMobileStatSelesaiCard" onclick="if (typeof currentUser !== 'undefined' && currentUser && getRolePermission(currentUser.role).canViewMonitoring) switchTab('monitor')" class="oxy-stat-bento-card group cursor-pointer relative overflow-hidden bg-white p-2 rounded-xl border border-[#d0e2f5] shadow-2xs flex flex-col justify-between text-left w-full">
                   <div class="absolute top-0 left-0 right-0 h-[2.5px] bg-emerald-500"></div>
                   <div class="text-[10.5px] leading-[13px] font-bold text-emerald-800">Selesai</div>
                   <div class="mt-0.5">
                     <div id="homeMobileArmadaSelesai" class="font-mono font-extrabold text-emerald-700 leading-tight text-[20px] tabular-nums">00</div>
                     <p class="text-emerald-700 text-[9.5px] font-medium mt-0.5 leading-tight truncate">Keluar Gudang</p>
                   </div>
-                </div>
+                </button>
               </div>
             </section>
 
@@ -1080,7 +1079,7 @@
                 <p class="hidden sm:block text-[11px] sm:text-xs text-sky-100/90 truncate">Pencatatan Gate-In, Gate-Out &amp; Verifikasi Kedatangan Armada Inbound</p>
               </div>
               <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <div class="text-right bg-white/15 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/25 shrink-0 backdrop-blur-xs flex sm:block items-center gap-1.5">
+                <div class="text-right bg-white/15 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/25 shrink-0 flex sm:block items-center gap-1.5">
                   <div class="text-[9px] leading-none sm:text-[10px] uppercase tracking-wider text-sky-200 font-bold"><span class="sm:hidden">Antrian</span><span class="hidden sm:inline">Antrian Berikutnya</span></div>
                   <div id="badgeNextQueue" class="text-sm sm:text-xl leading-none font-extrabold font-mono text-white">001</div>
                 </div>
@@ -1243,7 +1242,7 @@
 
                 <div id="photoPreviewContainer" class="hidden space-y-1.5 sm:space-y-2">
                   <div class="relative rounded-xl overflow-hidden border border-[#d0e2f5] bg-slate-900">
-                    <img id="imgWatermarkedPreview" src="" alt="Preview Foto Timestamp" class="w-full max-h-36 sm:max-h-64 object-contain mx-auto">
+                    <img id="imgWatermarkedPreview" src="" alt="Preview Foto Timestamp" width="320" height="256" class="w-full max-h-36 sm:max-h-64 object-contain mx-auto">
                     <button type="button" onclick="clearPhoto()" class="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl shadow-md flex items-center gap-1 sm:gap-1.5 transition cursor-pointer z-10" title="Hapus foto ini">
                       <i class="fa-solid fa-trash-can"></i> Hapus / Ganti Foto
                     </button>
@@ -1258,7 +1257,7 @@
                 <canvas id="watermarkCanvas" class="hidden"></canvas>
               </div>
 
-              <div id="inboundSubmitBar" class="sticky bottom-16 lg:static z-20 -mx-3 px-3 py-2 bg-white/95 backdrop-blur-xs border-t border-[#d0e2f5] lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent lg:backdrop-blur-none lg:border-t-0 flex flex-col sm:flex-row items-center gap-2 sm:gap-2.5 lg:pt-1">
+              <div id="inboundSubmitBar" class="sticky bottom-16 lg:static z-20 -mx-3 px-3 py-2 bg-white border-t border-[#d0e2f5] lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent lg:border-t-0 flex flex-col sm:flex-row items-center gap-2 sm:gap-2.5 lg:pt-1">
                 <button type="button" id="btnCancelInboundModalBottom" onclick="closeInboundInputModal()"
                   class="hidden lg:inline-flex w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold text-sm transition items-center justify-center cursor-pointer">
                   Batal / Tutup
@@ -1610,11 +1609,11 @@
                     <p class="text-[11px] text-slate-500 mt-0.5">Saat disimpan mengubah status menjadi <strong>Sedang Dibongkar</strong></p>
                   </div>
                   <div id="previewBoxUnl1" class="hidden rounded-lg overflow-hidden border border-[#d0e2f5] bg-black relative group">
-                    <img id="imgPreviewUnl1" src="" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(1)" title="Klik untuk melihat bukti foto">
+                    <img id="imgPreviewUnl1" src="" alt="Preview foto bongkar 1" width="320" height="144" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(1)" title="Klik untuk melihat bukti foto">
                     <button type="button" onclick="clearUnloadingPhotoSlot(1); event.stopPropagation();" class="absolute top-2 right-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 cursor-pointer transition z-10" title="Hapus atau ganti Foto 1">
                       <i class="fa-solid fa-trash-can"></i> Hapus / Ganti
                     </button>
-                    <div class="absolute bottom-6 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur pointer-events-none flex items-center gap-1 opacity-90">
+                    <div class="absolute bottom-6 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md pointer-events-none flex items-center gap-1 opacity-90">
                       <i class="fa-solid fa-magnifying-glass-plus"></i> Klik untuk preview
                     </div>
                     <div id="timeTextUnl1" class="bg-emerald-900 text-emerald-100 text-[10px] font-mono px-2 py-1 truncate">-</div>
@@ -1639,11 +1638,11 @@
                     <p class="text-[11px] text-slate-500 mt-0.5">Diisi saat selesai bongkar (armada kosong). Mengubah status ke <strong>Finish Unloading QC</strong></p>
                   </div>
                   <div id="previewBoxUnl2" class="hidden rounded-lg overflow-hidden border border-[#d0e2f5] bg-black relative group">
-                    <img id="imgPreviewUnl2" src="" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(2)" title="Klik untuk melihat bukti foto">
+                    <img id="imgPreviewUnl2" src="" alt="Preview foto bongkar 2" width="320" height="144" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(2)" title="Klik untuk melihat bukti foto">
                     <button type="button" onclick="clearUnloadingPhotoSlot(2); event.stopPropagation();" class="absolute top-2 right-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 cursor-pointer transition z-10" title="Hapus atau ganti Foto 2">
                       <i class="fa-solid fa-trash-can"></i> Hapus / Ganti
                     </button>
-                    <div class="absolute bottom-6 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur pointer-events-none flex items-center gap-1 opacity-90">
+                    <div class="absolute bottom-6 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md pointer-events-none flex items-center gap-1 opacity-90">
                       <i class="fa-solid fa-magnifying-glass-plus"></i> Klik untuk preview
                     </div>
                     <div id="timeTextUnl2" class="bg-emerald-900 text-emerald-100 text-[10px] font-mono px-2 py-1 truncate">-</div>
@@ -1668,11 +1667,11 @@
                     <p class="text-[11px] text-slate-500 mt-0.5">Diisi bersama Foto 2 saat selesai bongkar untuk status <strong>Finish Unloading QC</strong></p>
                   </div>
                   <div id="previewBoxUnl3" class="hidden rounded-lg overflow-hidden border border-[#d0e2f5] bg-black relative group">
-                    <img id="imgPreviewUnl3" src="" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(3)" title="Klik untuk melihat bukti foto">
+                    <img id="imgPreviewUnl3" src="" alt="Preview foto bongkar 3" width="320" height="144" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(3)" title="Klik untuk melihat bukti foto">
                     <button type="button" onclick="clearUnloadingPhotoSlot(3); event.stopPropagation();" class="absolute top-2 right-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 cursor-pointer transition z-10" title="Hapus atau ganti Foto 3">
                       <i class="fa-solid fa-trash-can"></i> Hapus / Ganti
                     </button>
-                    <div class="absolute bottom-6 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur pointer-events-none flex items-center gap-1 opacity-90">
+                    <div class="absolute bottom-6 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md pointer-events-none flex items-center gap-1 opacity-90">
                       <i class="fa-solid fa-magnifying-glass-plus"></i> Klik untuk preview
                     </div>
                     <div class="bg-[#141952] text-sky-100 text-[10px] px-2 py-1">Foto Barang Tersimpan (Tanpa Timestamp)</div>
@@ -1697,11 +1696,11 @@
                     <p class="text-[11px] text-slate-600 mt-0.5">Diinput/upload oleh Role Admin setelah QC selesai bongkar</p>
                   </div>
                   <div id="previewBoxUnl4" class="hidden rounded-lg overflow-hidden border border-[#d0e2f5] bg-black relative group">
-                    <img id="imgPreviewUnl4" src="" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(4)" title="Klik untuk melihat bukti foto">
+                    <img id="imgPreviewUnl4" src="" alt="Preview foto bongkar 4" width="320" height="144" class="w-full h-36 object-contain cursor-zoom-in hover:opacity-90 transition" onclick="openUnloadingPhotoPreviewModal(4)" title="Klik untuk melihat bukti foto">
                     <button type="button" onclick="clearUnloadingPhotoSlot(4); event.stopPropagation();" class="absolute top-2 right-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 cursor-pointer transition z-10" title="Hapus atau ganti Foto 4">
                       <i class="fa-solid fa-trash-can"></i> Hapus / Ganti
                     </button>
-                    <div class="absolute bottom-6 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur pointer-events-none flex items-center gap-1 opacity-90">
+                    <div class="absolute bottom-6 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-md pointer-events-none flex items-center gap-1 opacity-90">
                       <i class="fa-solid fa-magnifying-glass-plus"></i> Klik untuk preview
                     </div>
                     <div id="timeTextUnl4" class="bg-[#1d236e] text-sky-100 text-[10px] font-mono px-2 py-1 truncate">Foto Dokumen SJ/PO/DO Tersimpan</div>
@@ -2490,7 +2489,7 @@
             <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#1d236e] via-[#151a54] to-[#0077d8] p-4 sm:p-5 text-white shadow-sm">
               <div class="relative z-10 flex flex-col sm:flex-row items-center sm:items-center gap-3.5 sm:gap-4 text-center sm:text-left">
                 <div class="relative shrink-0">
-                  <div id="myProfileAvatarInitials" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 backdrop-blur-md border-2 border-white/40 flex items-center justify-center font-black text-2xl sm:text-3xl text-white shadow-inner">
+                  <div id="myProfileAvatarInitials" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 border-2 border-white/40 flex items-center justify-center font-black text-2xl sm:text-3xl text-white shadow-inner">
                     US
                   </div>
                   <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-[9px] text-white shadow-2xs" title="Akun Aktif">
@@ -2500,7 +2499,7 @@
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                     <h3 id="myProfileHeroFullName" class="font-black text-base sm:text-lg leading-tight text-white drop-shadow-xs">User</h3>
-                    <span id="myProfileHeroRole" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/25 text-white border border-white/30 backdrop-blur-sm">Superuser</span>
+                    <span id="myProfileHeroRole" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/25 text-white border border-white/30">Superuser</span>
                   </div>
                   <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-indigo-100">
                     <span class="font-mono text-emerald-300 font-bold flex items-center gap-1"><i class="fa-solid fa-at text-[10px]"></i><span id="myProfileHeroUsername">user</span></span>
@@ -2677,7 +2676,7 @@
             </div>
 
             <!-- FROZEN STICKY SEARCH BAR KELOLA AKUN (HANYA BAR SEARCH YANG FROZEN SAAT SCROLL) -->
-            <div id="userManagementSearchBar" class="sticky top-[var(--oxy-sticky-top,64px)] z-30 bg-white/95 backdrop-blur-md p-3 rounded-2xl shadow-sm border border-slate-200">
+            <div id="userManagementSearchBar" class="sticky top-[var(--oxy-sticky-top,64px)] z-30 bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
               <div class="flex items-center gap-2.5">
                 <div class="relative flex-1">
                   <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -3028,7 +3027,7 @@
             <label class="font-bold text-slate-700 uppercase block mb-1.5">4. Format File Output</label>
             <select id="exportFileFormat" onchange="updateExportButtonLabel()"
               class="w-full px-3 py-2.5 rounded-xl border border-emerald-500 font-bold bg-emerald-50/40 text-emerald-900 text-xs outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs">
-              <option value="XLSX">Microsoft Excel (.xlsx) — Direkomendasikan</option>
+              <option value="XLSX">Microsoft Excel (.xlsx), Direkomendasikan</option>
               <option value="CSV">CSV UTF-8 (.csv)</option>
             </select>
           </div>
@@ -3682,7 +3681,7 @@
               <i class="fa-solid fa-file-arrow-down text-teal-600"></i> Template Excel
             </button>
             <label class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 hover:border-emerald-600 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              title="Upload File Excel (.xlsx/.csv) sesuai Template — SKU Duplikat Otomatis Di-replace">
+              title="Upload File Excel (.xlsx/.csv) sesuai Template (SKU duplikat otomatis diganti)">
               <i class="fa-solid fa-file-import"></i> Upload Excel SKU
               <input type="file" accept=".xlsx,.xls,.csv" onchange="handleMasterSkuExcelUpload(event)" class="hidden">
             </label>
@@ -4125,7 +4124,7 @@
           </div>
 
           <!-- Grand Total Qty Proporsional di Header -->
-          <div class="flex items-center gap-2 sm:gap-3 bg-white/10 hover:bg-white/15 border border-white/20 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl backdrop-blur-xs transition shadow-2xs shrink-0">
+          <div class="flex items-center gap-2 sm:gap-3 bg-white/10 hover:bg-white/15 border border-white/20 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl transition shadow-2xs shrink-0">
             <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-xs sm:text-base text-sky-200 shrink-0">
               <i class="fa-solid fa-boxes-stacked"></i>
             </div>
@@ -4430,14 +4429,14 @@
 
   <!-- ================= PERSISTENT MOBILE BOTTOM NAVIGATION BAR (MOBILE ONLY < 1024px) ================= -->
   <nav id="mobileBottomNav" aria-label="Navigasi Mobile"
-    class="lg:hidden fixed bottom-0 left-0 right-0 z-[38] h-16 px-1.5 bg-white/95 backdrop-blur-md border-t border-[#d0e2f5] shadow-[0_-4px_16px_rgba(29,35,110,0.06)] flex items-center gap-1 overflow-x-auto no-scrollbar">
+    class="lg:hidden fixed bottom-0 left-0 right-0 z-[38] h-16 px-1.5 bg-white border-t border-[#d0e2f5] shadow-[0_-4px_16px_rgba(29,35,110,0.06)] flex items-center gap-1 overflow-x-auto no-scrollbar">
   </nav>
 </section>
 
   </main>
 
   <!-- ================= MODAL EDIT DATA ARMADA AKTIF ================= -->
-  <div id="editActiveVehicleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+  <div id="editActiveVehicleModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[60] p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
@@ -4575,7 +4574,7 @@
   </div>
 
   <!-- ================= MODAL BUAT AKUN & LUPA SANDI ================= -->
-  <div id="authModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center z-[80] p-4">
+  <div id="authModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-[80] p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h3 id="authModalTitle" class="font-bold text-base text-slate-800">Buat Akun Baru</h3>
@@ -4634,7 +4633,7 @@
   </div>
 
   <!-- ================= MODAL PREVIEW FOTO LENGKAP ================= -->
-  <div id="photoModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+  <div id="photoModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center z-[70] p-4">
     <div class="bg-white rounded-2xl max-w-5xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
         <div>
@@ -4653,7 +4652,7 @@
   </div>
 
   <!-- ================= MODAL FOLLOW UP (FU) SELLER / BD ================= -->
-  <div id="fuSellerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[65] p-4">
+  <div id="fuSellerModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[65] p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-[#d0e2f5] max-h-[92vh] overflow-y-auto custom-scrollbar">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
@@ -4767,7 +4766,7 @@
   </div>
 
   <!-- ================= MODAL INPUT ALASAN LATE ANTRIAN / DELAY BONGKAR (v1.4.9.5) ================= -->
-  <div id="slaReasonModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[65] p-4">
+  <div id="slaReasonModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[65] p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
@@ -4797,7 +4796,7 @@
   </div>
 
   <!-- ================= MODAL FORM INPUT / EDIT REKAP DATA BA INBOUND (DB 6 - v1.5.1) ================= -->
-  <div id="baInboundFormModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+  <div id="baInboundFormModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[70] p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
@@ -4890,7 +4889,7 @@
   </div>
 
   <!-- ================= MODAL FORM INPUT / EDIT MASTER SKU (DB 8 - v1.5.5) ================= -->
-  <div id="masterSkuFormModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center z-[80] p-3 sm:p-5" onclick="if(event.target===this) closeMasterSkuModal()">
+  <div id="masterSkuFormModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-[80] p-3 sm:p-5" onclick="if(event.target===this) closeMasterSkuModal()">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- Header Modal -->
       <div class="bg-gradient-to-r from-[#1d236e] via-cyan-900 to-teal-800 text-white p-4 flex items-center justify-between gap-3 shrink-0">
@@ -5014,7 +5013,7 @@
 
   <!-- ================= MODAL INPUT JADWAL INBOUND (POP-UP INPUT SCHEDULE BARU - DB 9) ================= -->
   <div id="scheduleInputModal" role="dialog" aria-modal="true" aria-labelledby="formScheduleTitleText" onclick="if(event.target===this) closeScheduleInputModal()"
-    class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
+    class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 overflow-y-auto">
     <div class="max-w-3xl w-full sm:my-auto bg-white rounded-t-2xl rounded-b-none sm:rounded-2xl shadow-2xl border border-[#d0e2f5] sm:border-slate-200 overflow-hidden transform transition-all flex flex-col max-h-[94dvh] sm:max-h-[92vh] font-['Plus_Jakarta_Sans']">
       <!-- Header Sticky Tipis -->
       <div class="bg-gradient-to-r from-[#1d236e] via-[#1a3285] to-[#0077d8] px-3.5 py-2 sm:px-5 sm:py-3.5 text-white flex items-center justify-between gap-2 shrink-0 sticky top-0 z-20 shadow-sm">
@@ -5215,7 +5214,7 @@
           </div>
 
           <!-- Footer Sticky Safe-Area: Batal & Simpan Jadwal Inbound -->
-          <div class="shrink-0 sticky bottom-0 z-20 bg-white/95 backdrop-blur-xs border-t border-[#d0e2f5] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:static sm:bg-transparent sm:backdrop-blur-none sm:px-5 sm:pb-5 sm:pt-2 sm:border-slate-100 grid grid-cols-[auto_1fr] sm:flex sm:flex-row items-center gap-2 sm:gap-2.5">
+          <div class="shrink-0 sticky bottom-0 z-20 bg-white border-t border-[#d0e2f5] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:static sm:bg-transparent sm:px-5 sm:pb-5 sm:pt-2 sm:border-slate-100 grid grid-cols-[auto_1fr] sm:flex sm:flex-row items-center gap-2 sm:gap-2.5">
             <button type="button" onclick="closeScheduleInputModal()"
               class="min-h-[44px] sm:min-h-0 px-4 sm:px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold text-[13px] sm:text-sm transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0077d8]">
               <span class="sm:hidden">Batal</span>
@@ -5233,7 +5232,7 @@
   </div>
 
   <!-- ================= MODAL DETAIL JADWAL INBOUND KALENDER (DB 9 - v1.5.5) ================= -->
-  <div id="scheduleDetailModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-end sm:items-center justify-center z-[82] p-0 sm:p-5" onclick="if(event.target===this) closeScheduleDetailModal()">
+  <div id="scheduleDetailModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-[82] p-0 sm:p-5" onclick="if(event.target===this) closeScheduleDetailModal()">
     <div class="bg-white rounded-t-2xl rounded-b-none sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl sm:max-w-2xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- Header -->
       <div class="bg-gradient-to-r from-[#1d236e] via-[#1a3285] to-[#0077d8] text-white px-3.5 py-2.5 sm:px-5 sm:py-4 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
@@ -5401,7 +5400,7 @@
   </div>
 
   <!-- ================= MODAL EDIT POP-UP SCHEDULE INBOUND (v1.5.5) ================= -->
-  <div id="scheduleEditModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center z-[84] p-3 sm:p-5" onclick="if(event.target===this) closeScheduleEditModal()">
+  <div id="scheduleEditModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-[84] p-3 sm:p-5" onclick="if(event.target===this) closeScheduleEditModal()">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- Header Pop-up -->
       <div class="bg-gradient-to-r from-[#1d236e] via-[#1a3285] to-[#0077d8] px-5 py-3.5 text-white flex items-center justify-between shrink-0 shadow-sm">
@@ -5588,7 +5587,7 @@
   </div>
 
   <!-- ================= MODAL FORM BUAT / UPLOAD SURAT JALAN ================= -->
-  <div id="createPoFormModal" role="dialog" aria-modal="true" aria-labelledby="createPoFormModalTitle" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-end sm:items-center justify-center z-[86] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoModal()">
+  <div id="createPoFormModal" role="dialog" aria-modal="true" aria-labelledby="createPoFormModalTitle" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-[86] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoModal()">
     <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-slate-200 w-full max-w-4xl h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92vh] flex flex-col overflow-hidden animate-fadeIn font-['Plus_Jakarta_Sans']" onclick="event.stopPropagation()">
       <!-- Header Sticky Tipis -->
       <div class="bg-gradient-to-r from-[#141952] via-[#1d236e] to-[#0077d8] text-white px-3.5 py-2.5 sm:p-5 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 sticky top-0 z-20">
@@ -5859,7 +5858,7 @@
         </div>
 
         <!-- Sticky Footer Safe-Area -->
-        <div class="shrink-0 sticky bottom-0 z-20 bg-white/95 backdrop-blur-xs border-t border-[#d0e2f5] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:static sm:bg-transparent sm:backdrop-blur-none sm:px-5 sm:pb-5 sm:pt-3 sm:border-slate-200">
+        <div class="shrink-0 sticky bottom-0 z-20 bg-white border-t border-[#d0e2f5] px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:static sm:bg-transparent sm:px-5 sm:pb-5 sm:pt-3 sm:border-slate-200">
           <div class="sm:hidden flex items-center justify-between gap-2 mb-2">
             <span class="text-[11px] font-bold text-slate-600">Ringkasan Draft PO:</span>
             <div class="flex items-center gap-1.5">
@@ -5885,7 +5884,7 @@
   </div>
 
   <!-- ================= MODAL PENOLAKAN KETAT SKU BELUM TERDAFTAR DI MASTER SKU (DB 8) ================= -->
-  <div id="createPoSkuRejectModal" role="dialog" aria-modal="true" aria-labelledby="createPoSkuRejectModalTitle" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-end sm:items-center justify-center z-[92] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoSkuRejectModal()">
+  <div id="createPoSkuRejectModal" role="dialog" aria-modal="true" aria-labelledby="createPoSkuRejectModalTitle" class="fixed inset-0 bg-slate-900/75 hidden items-end sm:items-center justify-center z-[92] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoSkuRejectModal()">
     <div class="bg-white rounded-t-2xl rounded-b-none sm:rounded-2xl shadow-2xl border-2 border-rose-300 w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn font-['Plus_Jakarta_Sans']" onclick="event.stopPropagation()">
       <!-- Header -->
       <div class="bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 text-white px-3.5 py-2.5 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 sticky top-0 z-20">
@@ -5956,7 +5955,7 @@
   </div>
 
   <!-- ================= MODAL PREVIEW PDF TEMPLATE_PO (PURCHASE ORDER & RECEIVING ASN) ================= -->
-  <div id="createPoPdfPreviewModal" role="dialog" aria-modal="true" aria-labelledby="createPoPdfPreviewTitle" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-end sm:items-center justify-center z-[90] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoPdfPreviewModal()">
+  <div id="createPoPdfPreviewModal" role="dialog" aria-modal="true" aria-labelledby="createPoPdfPreviewTitle" class="fixed inset-0 bg-slate-900/75 hidden items-end sm:items-center justify-center z-[90] p-0 sm:p-5" onclick="if(event.target===this) closeCreatePoPdfPreviewModal()">
     <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-slate-200 w-full max-w-5xl h-[100dvh] sm:h-[90vh] flex flex-col overflow-hidden animate-fadeIn font-['Plus_Jakarta_Sans']" onclick="event.stopPropagation()">
       <div class="bg-gradient-to-r from-[#1d236e] to-[#0077d8] text-white h-[52px] sm:h-auto px-3 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shrink-0 sticky top-0 z-20">
         <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -5983,7 +5982,7 @@
   </div>
 
   <!-- ================= MODAL PREVIEW PDF DATA BA INBOUND ================= -->
-  <div id="baInboundPdfPreviewModal" role="dialog" aria-modal="true" aria-labelledby="baInboundPdfPreviewTitle" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-end sm:items-center justify-center z-[90] p-0 sm:p-5" onclick="if(event.target===this) closeBaInboundPdfPreviewModal()">
+  <div id="baInboundPdfPreviewModal" role="dialog" aria-modal="true" aria-labelledby="baInboundPdfPreviewTitle" class="fixed inset-0 bg-slate-900/75 hidden items-end sm:items-center justify-center z-[90] p-0 sm:p-5" onclick="if(event.target===this) closeBaInboundPdfPreviewModal()">
     <div class="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border sm:border-slate-200 w-full max-w-5xl h-[100dvh] sm:h-[90vh] flex flex-col overflow-hidden animate-fadeIn font-['Plus_Jakarta_Sans']" onclick="event.stopPropagation()">
       <div class="bg-gradient-to-r from-[#141952] via-[#1d236e] to-[#0077d8] text-white h-[52px] sm:h-auto px-3 py-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shrink-0 sticky top-0 z-20">
         <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -6010,7 +6009,7 @@
   </div>
 
   <!-- ================= MODAL DISKUSI & MULTI-TICKET FEEDBACK INBOUND ================= -->
-  <div id="feedbackInboundChatModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-[88] p-2 sm:p-4" onclick="if(event.target===this) closeFeedbackInboundChatModal()">
+  <div id="feedbackInboundChatModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[88] p-2 sm:p-4" onclick="if(event.target===this) closeFeedbackInboundChatModal()">
     <div class="bg-white rounded-2xl shadow-2xl border border-[#d0e2f5] w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- Modal Header -->
       <div class="bg-gradient-to-r from-[#141952] via-[#1d236e] to-[#0077d8] text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
@@ -6095,7 +6094,7 @@
 
   <!-- ================= MODAL RELEASE NOTES (VERSION 1.5.7) ================= -->
   <!-- Archived previous release references: Version 1.5.4, Version 1.5.5, Version 1.5.6 -->
-  <div id="releaseNotesModal" data-previous-version="Version 1.5.5" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center z-[85] p-3 sm:p-5" onclick="handleReleaseNotesBackdropClick(event)">
+  <div id="releaseNotesModal" role="dialog" aria-modal="true" data-previous-version="Version 1.5.5" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-[85] p-3 sm:p-5" onclick="handleReleaseNotesBackdropClick(event)">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- MODAL HEADER (DISESUAIKAN DENGAN TEMA APLIKASI: OXYGEN COMMERCE ROYAL & COBALT BLUE) -->
       <div class="bg-gradient-to-r from-[#003194] via-[#0045c7] to-[#1f53d4] text-white p-4 sm:p-5 flex items-center justify-between gap-3 shrink-0 border-b border-[#3b82f6]/30 shadow-sm">
@@ -6443,7 +6442,7 @@
   </div>
 
   <!-- ================= MODAL DETAIL LOG AKTIVITAS (TEXT-ONLY & TEMA OXYGEN COMMERCE) ================= -->
-  <div id="logActivityDetailModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center z-[90] p-3 sm:p-5 font-['Plus_Jakarta_Sans']" onclick="if(event.target===this) closeLogActivityDetailModal()">
+  <div id="logActivityDetailModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-[90] p-3 sm:p-5 font-['Plus_Jakarta_Sans']" onclick="if(event.target===this) closeLogActivityDetailModal()">
     <div class="bg-white rounded-2xl shadow-2xl border border-[#c3c5d7] w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn" onclick="event.stopPropagation()">
       <!-- MODAL HEADER -->
       <div class="bg-gradient-to-r from-[#003194] via-[#0045c7] to-[#1f53d4] text-white p-3.5 sm:p-4 flex items-center justify-between gap-3 shrink-0 border-b border-[#002570]">
@@ -6571,13 +6570,13 @@
   </div>
 
   <!-- MODAL: PREVIEW STRUKTUR & DATA TABEL MYSQL -->
-  <div id="modalTablePreview" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden">
+  <div id="modalTablePreview" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-150">
       
       <!-- Modal Header -->
       <div class="p-4 sm:p-5 bg-gradient-to-r from-[#1d236e] via-[#1a2b7e] to-[#0077d8] text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-xs flex items-center justify-center text-white shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white shrink-0">
             <i class="fa-solid fa-table-columns text-lg"></i>
           </div>
           <div class="min-w-0">
