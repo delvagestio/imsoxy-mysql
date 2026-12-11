@@ -76,7 +76,7 @@ Whether you are an operations manager, warehouse supervisor, or developer onboar
    - Maintains the warehouse SKU catalog (`master_sku`) with server-first MySQL persistence, dimensions, automated CBM ($m^3$) calculation, `FEFO`/`FIFO`/`LIFO` handling rules, 3-column duplicate filtering (`Kode SKU`, `SKU Deskripsi`, `SKU Varian`) on single (`POST /api/master-sku`, returning HTTP `409`) and partial chunked batch imports (`POST /api/master-sku/batch`, skipping only duplicates while inserting all valid non-duplicate rows), explicit row updates (`PUT /api/master-sku/:id`), and live `MASTER_SKU` SSE synchronization.
 
 7. **Follow-Up Ticket Queue, Discussion Room & Ticket Locking**
-   - Multi-ticket seller issue tracking (`inbound_followups`, `inbound_followup_submissions`) with queue prioritization (`/api/queue/tickets`), discussion workspace (`queueController.js`), and role-gated ticket closure (`ticketLockService.js`) that returns HTTP `423 Locked` when attempting to reply to closed tickets.
+   - Multi-ticket seller issue tracking (`inbound_followups`, `inbound_followup_submissions`) with queue prioritization (`/api/queue/tickets`), discussion workspace (`queueController.js`), immutable message sender authorship (`fuController.js` preserving original Full Name, username, and role across concurrent/compat replies), recovery tooling (`scripts/repair-fu-message-senders.mjs`), and role-gated ticket closure (`ticketLockService.js`) that returns HTTP `423 Locked` when attempting to reply to closed tickets.
 
 8. **Granular RBAC, Authentication & Audit Logging**
    - Supports 9 operational roles (`roles`, 57+ permission flags including `permission_input_asn`, `permission_preview_sj`, and `can_close_fu_ticket`) enforced centrally by `rbacMiddleware.js` and inspectable via `/api/rbac/routes`.
@@ -294,7 +294,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | :--- | :--- |
 | `npm run dev` | Start Vite development server on port `3002` |
 | `npm run server` / `npm start` | Start Express API & static server on port `5000` |
-| `npm run lint` | Run syntax and code hygiene checks across 91 JS/MJS/CJS files (`scripts/lint.mjs`) |
+| `npm run lint` | Run syntax and code hygiene checks across 93 JS/MJS/CJS files (`scripts/lint.mjs`) |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) on `src/` |
 | `npm run build` | Build production client bundle to `dist/` |
 | `npm run db:migrate` | Apply core schema migrations and verify RBAC columns |
@@ -302,7 +302,7 @@ For full first-time deployment, schema/password upgrade commands (`migrate-passw
 | `npm run db:backfill-media` | Backfill legacy base64 photos into `media_objects` |
 | `npm run db:sync` | Sync operational records from Firebase RTDB to MySQL |
 | `npm run db:clean` | Scan and remove QA/test artifacts from the database |
-| `npm run test:unit` | Run 72 Node.js unit tests across 11 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup) |
+| `npm run test:unit` | Run 75 Node.js unit tests across 12 `.test.mjs` suites (env, logger, health, ASN RBAC, documents/queue, ticket lock, production hardening, load optimization, media photos, BA hygiene, Master SKU persistence & dedup, Feedback Chat sender immutability) |
 | `npm test` | Run 7 QA, DB 11, 1,000+ UAT scenario, SQL, and mobile UI/schedule/modal suites |
 | `npm run test:ci` | Run `test:unit` followed by `npm test` (no live MySQL required) |
 | `npm run ci` | Run the complete local CI check: `lint` -> `typecheck` -> `test:ci` -> `build` |

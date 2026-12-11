@@ -60,6 +60,74 @@ function normalizeMessages(rawMessages, ticketId, recordId) {
   return normalized;
 }
 
+export function mergePreservingExistingMessages(prevMsgs = [], incomingMsgs = [], ticketId = '', recordId = '') {
+  const prevList = normalizeMessages(prevMsgs, ticketId, recordId);
+  const inList = normalizeMessages(incomingMsgs, ticketId, recordId);
+  const mergedById = new Map();
+
+  for (const pm of prevList) {
+    mergedById.set(String(pm.messageId || pm.id), pm);
+  }
+
+  for (const im of inList) {
+    const key = String(im.messageId || im.id);
+    if (mergedById.has(key)) {
+      const prev = mergedById.get(key);
+      if ((!prev.photos || prev.photos.length === 0) && Array.isArray(im.photos) && im.photos.length > 0) {
+        mergedById.set(key, {
+          ...prev,
+          photos: im.photos,
+          photoCount: im.photos.length,
+          hasPhotos: true
+        });
+      }
+      continue;
+    }
+    mergedById.set(key, im);
+  }
+
+  const merged = Array.from(mergedById.values());
+  merged.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+  return merged;
+}
+
+export async function resolveAuthenticatedSender(conn, req, fallbackBody = {}) {
+  const authUsername = String(req?.authUser?.username || '').trim();
+  const authRole = String(req?.authUser?.role || '').trim();
+  const authFullName = String(req?.authUser?.fullName || req?.authUser?.full_name || '').trim();
+
+  let userRow = null;
+  if (authUsername && conn && typeof conn.execute === 'function') {
+    try {
+      const [uRows] = await conn.execute(
+        'SELECT username, full_name, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1',
+        [authUsername]
+      );
+      userRow = Array.isArray(uRows) && uRows.length > 0 ? uRows[0] : null;
+    } catch {
+      userRow = null;
+    }
+  }
+
+  const senderUsername = String(
+    userRow?.username || authUsername || fallbackBody.senderUsername || fallbackBody.createdBy || ''
+  ).trim();
+  const senderName = String(
+    userRow?.full_name ||
+      authFullName ||
+      fallbackBody.senderName ||
+      fallbackBody.createdByName ||
+      fallbackBody.pengirim ||
+      senderUsername ||
+      'Petugas'
+  ).trim();
+  const senderRole = String(
+    authRole || userRow?.role || fallbackBody.senderRole || fallbackBody.createdByRole || 'QC Inbound'
+  ).trim();
+
+  return { senderName, senderUsername, senderRole };
+}
+
 function formatSubmissionRow(s, headerId, idx, followupHeader = null) {
   const fotosArr = parseJsonArraySafe(s.fotos);
   const tId = String(s.id || `TKT-${idx + 1}`);
@@ -415,16 +483,7 @@ export async function saveFollowup(req, res) {
           }
 
           const prevMsgs = prev ? normalizeMessages(prev.messages_json, subId, id) : [];
-          const prevMsgPhotoMap = new Map(prevMsgs.map(pm => [pm.messageId, pm.photos]));
-          const normMsgs = normalizeMessages(s.messages, subId, id).map(m => {
-            if ((!m.photos || m.photos.length === 0) && prevMsgPhotoMap.has(m.messageId)) {
-              const oldPhotos = prevMsgPhotoMap.get(m.messageId) || [];
-              if (oldPhotos.length > 0) {
-                return { ...m, photos: oldPhotos, photoCount: oldPhotos.length, hasPhotos: true };
-              }
-            }
-            return m;
-          });
+          const normMsgs = mergePreservingExistingMessages(prevMsgs, s.messages, subId, id);
 
           const hasFoto = (s.hasFoto || s.hasPhotos || fotosArr.length > 0) ? 1 : 0;
           const fotoCount = fotosArr.length || parseInt(s.fotoCount || s.photoCount, 10) || 0;
@@ -442,8 +501,8 @@ export async function saveFollowup(req, res) {
               s.skuKode || null,
               s.skuDeskripsi ? String(s.skuDeskripsi).slice(0, 255) : null,
               formatDateTimeSql(s.timestampStart || s.waktu || s.createdAt),
-              s.petugasStart || s.pengirim || s.createdByName || s.createdBy || null,
-              s.createdByRole || s.senderRole || null,
+              prev?.pengirim || s.petugasStart || s.pengirim || s.createdByName || s.createdBy || null,
+              prev?.created_by_role || s.createdByRole || s.senderRole || null,
               s.kategoriKendala || s.kolom || s.kategori || null,
               s.catatanKasus || s.catatan || s.catatanAwal || null,
               isDone,
@@ -752,14 +811,12 @@ export async function saveFuTicket(req, res) {
       }
 
       let normMsgs;
+      const prevMsgs = existing?.messages_json ? normalizeMessages(existing.messages_json, ticketId, recordId) : [];
       if (previousDone && requestedDone && existing?.messages_json) {
         // Tiket sudah tertutup: pertahankan riwayat pesan asli agar tidak mem-bypass kunci HTTP 423
-        normMsgs = normalizeMessages(existing.messages_json, ticketId, recordId);
+        normMsgs = prevMsgs;
       } else {
-        normMsgs = normalizeMessages(ticketObj.messages, ticketId, recordId);
-        if (normMsgs.length === 0 && existing && existing.messages_json) {
-          normMsgs = normalizeMessages(existing.messages_json, ticketId, recordId);
-        }
+        normMsgs = mergePreservingExistingMessages(prevMsgs, ticketObj.messages, ticketId, recordId);
       }
 
       const isDone = requestedDone;
@@ -767,6 +824,12 @@ export async function saveFuTicket(req, res) {
       const hasFoto = (ticketObj.hasFoto || ticketObj.hasPhotos || fotosArr.length > 0) ? 1 : 0;
       const fotoCount = fotosArr.length || parseInt(ticketObj.fotoCount || ticketObj.photoCount, 10) || (existing?.foto_count || 0);
       const actor = resolveTicketActor(req, ticketObj);
+      const creatorSender = existing
+        ? {
+            senderName: existing.pengirim,
+            senderRole: existing.created_by_role
+          }
+        : await resolveAuthenticatedSender(conn, req, ticketObj);
       const changedAtIso = new Date(updatedAtMs).toISOString();
       const closedTimestamp = isDone
         ? formatDateTimeSql(ticketObj.timestampDone || ticketObj.waktuDoneFeedback || ticketObj.closedAt || changedAtIso)
@@ -786,8 +849,8 @@ export async function saveFuTicket(req, res) {
           sku_kode = COALESCE(VALUES(sku_kode), sku_kode),
           sku_deskripsi = COALESCE(VALUES(sku_deskripsi), sku_deskripsi),
           waktu = COALESCE(VALUES(waktu), waktu),
-          pengirim = COALESCE(VALUES(pengirim), pengirim),
-          created_by_role = COALESCE(VALUES(created_by_role), created_by_role),
+          pengirim = COALESCE(pengirim, VALUES(pengirim)),
+          created_by_role = COALESCE(created_by_role, VALUES(created_by_role)),
           kolom = COALESCE(VALUES(kolom), kolom),
           catatan = COALESCE(VALUES(catatan), catatan),
           is_done = VALUES(is_done),
@@ -806,8 +869,8 @@ export async function saveFuTicket(req, res) {
           ticketObj.skuKode || null,
           ticketObj.skuDeskripsi ? String(ticketObj.skuDeskripsi).slice(0, 255) : null,
           formatDateTimeSql(ticketObj.timestampStart || ticketObj.waktu || ticketObj.createdAt),
-          ticketObj.petugasStart || ticketObj.pengirim || ticketObj.createdByName || ticketObj.createdBy || null,
-          ticketObj.createdByRole || ticketObj.senderRole || null,
+          creatorSender.senderName || ticketObj.petugasStart || ticketObj.pengirim || ticketObj.createdByName || ticketObj.createdBy || null,
+          creatorSender.senderRole || ticketObj.createdByRole || ticketObj.senderRole || null,
           ticketObj.kategoriKendala || ticketObj.kolom || null,
           ticketObj.catatanKasus || ticketObj.catatan || ticketObj.catatanAwal || null,
           isDone,
@@ -1106,149 +1169,164 @@ export async function getFuMessages(req, res) {
   }
 }
 
-export async function saveFuMessage(req, res) {
-  try {
-    const recordId = String(req.params.id || req.body?.recordId || '').trim();
-    const msgBody = req.body || {};
-    const ticketId = String(req.params.ticketId || msgBody.ticketId || '').trim();
-    const msgId = String(req.params.msgId || msgBody.messageId || msgBody.id || `MSG-${Date.now()}`).trim();
+export function createSaveFuMessageHandler(deps = {}) {
+  const runTx = deps.withTransaction || withTransaction;
+  const hub = deps.sseHub || sseHub;
+  const writeAudit = deps.recordAuditLog || recordAuditLog;
 
-    if (!recordId || !ticketId) {
-      return res.status(400).json({ success: false, message: 'recordId dan ticketId wajib diisi' });
-    }
+  return async function saveFuMessageHandler(req, res) {
+    try {
+      const recordId = String(req.params.id || req.body?.recordId || '').trim();
+      const msgBody = req.body || {};
+      const ticketId = String(req.params.ticketId || msgBody.ticketId || '').trim();
+      const msgId = String(req.params.msgId || msgBody.messageId || msgBody.id || `MSG-${Date.now()}`).trim();
 
-    const msgText = String(msgBody.messageText ?? msgBody.text ?? msgBody.message ?? msgBody.catatan ?? '');
-    const photos = parseJsonArraySafe(msgBody.photos);
-    const createdAtMs = Number(msgBody.createdAtMs) || Date.now();
-    // Paksa isSystemEvent = false pada payload klien agar tidak dapat dipakai membypass penguncian tiket
-    const normalizedMsg = {
-      id: msgId,
-      messageId: msgId,
-      ticketId,
-      recordId,
-      senderName: String(req.authUser?.username || msgBody.senderName || msgBody.pengirim || 'Petugas'),
-      senderUsername: String(req.authUser?.username || msgBody.senderUsername || ''),
-      senderRole: String(req.authUser?.role || msgBody.senderRole || 'QC Inbound'),
-      text: msgText,
-      messageText: msgText,
-      hasPhotos: Boolean(msgBody.hasPhotos || photos.length > 0),
-      photoCount: photos.length || Number(msgBody.photoCount) || 0,
-      photos,
-      createdAt: String(msgBody.createdAt || msgBody.waktu || new Date(createdAtMs).toISOString()),
-      createdAtMs,
-      isSystemEvent: false,
-      eventType: String(msgBody.eventType || '')
-    };
+      if (!recordId || !ticketId) {
+        return res.status(400).json({ success: false, message: 'recordId dan ticketId wajib diisi' });
+      }
 
-    let lockedRejection = null;
+      const msgText = String(msgBody.messageText ?? msgBody.text ?? msgBody.message ?? msgBody.catatan ?? '');
+      const photos = parseJsonArraySafe(msgBody.photos);
+      const createdAtMs = Number(msgBody.createdAtMs) || Date.now();
+      let savedMsg = null;
+      let lockedRejection = null;
 
-    await withTransaction(async (conn) => {
-      const [hdrRows] = await conn.execute(
-        'SELECT * FROM inbound_followups WHERE id = ? OR inbound_id = ? LIMIT 1 FOR UPDATE',
-        [recordId, recordId]
-      );
-      const [subCheckRows] = await conn.execute(
-        'SELECT * FROM inbound_followup_submissions WHERE id = ? AND fu_header_id = ? LIMIT 1 FOR UPDATE',
-        [ticketId, recordId]
-      );
+      await runTx(async (conn) => {
+        const [hdrRows] = await conn.execute(
+          'SELECT * FROM inbound_followups WHERE id = ? OR inbound_id = ? LIMIT 1 FOR UPDATE',
+          [recordId, recordId]
+        );
+        const [subCheckRows] = await conn.execute(
+          'SELECT * FROM inbound_followup_submissions WHERE id = ? AND fu_header_id = ? LIMIT 1 FOR UPDATE',
+          [ticketId, recordId]
+        );
 
-      const lockCheck = evaluateReplyAllowance({
-        submission: subCheckRows[0] || null,
-        followupHeader: hdrRows[0] || null,
-        ticketId,
+        const lockCheck = evaluateReplyAllowance({
+          submission: subCheckRows[0] || null,
+          followupHeader: hdrRows[0] || null,
+          ticketId,
+        });
+
+        if (!lockCheck.allowed) {
+          lockedRejection = lockCheck;
+          return;
+        }
+
+        const actorSender = await resolveAuthenticatedSender(conn, req, msgBody);
+        // Paksa isSystemEvent = false pada pesan baru dari klien agar tidak dapat membypass kunci tiket
+        const incomingMsg = {
+          id: msgId,
+          messageId: msgId,
+          ticketId,
+          recordId,
+          senderName: actorSender.senderName,
+          senderUsername: actorSender.senderUsername,
+          senderRole: actorSender.senderRole,
+          text: msgText,
+          messageText: msgText,
+          hasPhotos: Boolean(msgBody.hasPhotos || photos.length > 0),
+          photoCount: photos.length || Number(msgBody.photoCount) || 0,
+          photos,
+          createdAt: String(msgBody.createdAt || msgBody.waktu || new Date(createdAtMs).toISOString()),
+          createdAtMs,
+          isSystemEvent: false,
+          eventType: String(msgBody.eventType || '')
+        };
+
+        await ensureFollowupHeaderExists(conn, recordId, msgBody);
+
+        const subRows = subCheckRows;
+        let existingMsgs = [];
+        if (subRows.length === 0) {
+          savedMsg = incomingMsg;
+          await conn.execute(
+            `INSERT INTO inbound_followup_submissions (
+              id, fu_header_id, ticket_code, waktu, pengirim, created_by_role, kolom, catatan, is_done, has_foto, foto_count, messages_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+            [
+              ticketId,
+              recordId,
+              '#TKT-001',
+              formatDateTimeSql(incomingMsg.createdAt) || formatDateTimeSql(new Date()),
+              incomingMsg.senderName,
+              incomingMsg.senderRole,
+              'LAINNYA',
+              msgText || '-',
+              incomingMsg.hasPhotos ? 1 : 0,
+              incomingMsg.photoCount,
+              JSON.stringify([incomingMsg])
+            ]
+          );
+        } else {
+          const s = subRows[0];
+          existingMsgs = normalizeMessages(s.messages_json, ticketId, recordId);
+          const existingIdx = existingMsgs.findIndex(m => m.messageId === msgId);
+          if (existingIdx >= 0) {
+            // Kunci identitas pengirim dan konten pesan lama agar tidak pernah tertimpa oleh pembalas berikutnya
+            const prev = existingMsgs[existingIdx];
+            if ((!prev.photos || prev.photos.length === 0) && Array.isArray(incomingMsg.photos) && incomingMsg.photos.length > 0) {
+              existingMsgs[existingIdx] = {
+                ...prev,
+                photos: incomingMsg.photos,
+                photoCount: incomingMsg.photos.length,
+                hasPhotos: true
+              };
+            }
+            savedMsg = existingMsgs[existingIdx];
+          } else {
+            existingMsgs.push(incomingMsg);
+            savedMsg = incomingMsg;
+          }
+          existingMsgs.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+          await conn.execute(
+            `UPDATE inbound_followup_submissions
+             SET messages_json = ?,
+                 has_foto = GREATEST(has_foto, ?)
+             WHERE id = ? AND fu_header_id = ?`,
+            [JSON.stringify(existingMsgs), savedMsg.hasPhotos ? 1 : 0, ticketId, recordId]
+          );
+        }
+
+        await conn.execute(
+          'UPDATE inbound_followups SET updated_at_ms = ? WHERE id = ?',
+          [Date.now(), recordId]
+        );
       });
 
-      if (!lockCheck.allowed) {
-        lockedRejection = lockCheck;
-        return;
-      }
-
-      await ensureFollowupHeaderExists(conn, recordId, msgBody);
-
-      const subRows = subCheckRows;
-
-      let existingMsgs = [];
-      if (subRows.length === 0) {
-        await conn.execute(
-          `INSERT INTO inbound_followup_submissions (
-            id, fu_header_id, ticket_code, waktu, pengirim, created_by_role, kolom, catatan, is_done, has_foto, foto_count, messages_json
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-          [
-            ticketId,
+      if (lockedRejection) {
+        await writeAudit({
+          req,
+          actorUsername: req.authUser?.username || msgBody.senderUsername || 'Petugas',
+          actorRole: req.authUser?.role || msgBody.senderRole || 'QC Inbound',
+          action: 'ticket.reply_rejected_closed',
+          targetType: 'followup_ticket',
+          targetId: ticketId,
+          details: {
             recordId,
-            '#TKT-001',
-            formatDateTimeSql(normalizedMsg.createdAt) || formatDateTimeSql(new Date()),
-            normalizedMsg.senderName,
-            normalizedMsg.senderRole,
-            'LAINNYA',
-            msgText || '-',
-            normalizedMsg.hasPhotos ? 1 : 0,
-            normalizedMsg.photoCount,
-            JSON.stringify([normalizedMsg])
-          ]
-        );
-      } else {
-        const s = subRows[0];
-        existingMsgs = normalizeMessages(s.messages_json, ticketId, recordId);
-        const existingIdx = existingMsgs.findIndex(m => m.messageId === msgId);
-        if (existingIdx >= 0) {
-          const prev = existingMsgs[existingIdx];
-          if ((!normalizedMsg.photos || normalizedMsg.photos.length === 0) && Array.isArray(prev.photos) && prev.photos.length > 0) {
-            normalizedMsg.photos = prev.photos;
-            normalizedMsg.photoCount = prev.photos.length;
-            normalizedMsg.hasPhotos = true;
-          }
-          existingMsgs[existingIdx] = normalizedMsg;
-        } else {
-          existingMsgs.push(normalizedMsg);
-        }
-        existingMsgs.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+            status: lockedRejection.state.status,
+            closedAt: lockedRejection.state.closedAt,
+          },
+        }).catch(() => {});
 
-        await conn.execute(
-          `UPDATE inbound_followup_submissions
-           SET messages_json = ?,
-               has_foto = GREATEST(has_foto, ?)
-           WHERE id = ? AND fu_header_id = ?`,
-          [JSON.stringify(existingMsgs), normalizedMsg.hasPhotos ? 1 : 0, ticketId, recordId]
-        );
+        return res.status(lockedRejection.httpStatus).json(lockedRejection.payload);
       }
 
-      await conn.execute(
-        'UPDATE inbound_followups SET updated_at_ms = ? WHERE id = ?',
-        [Date.now(), recordId]
-      );
-    });
+      await hub.broadcast({
+        fuSellerUpdatedAt: Date.now(),
+        lastRecordId: recordId,
+        lastAction: 'FU_MESSAGE_SAVE'
+      });
 
-    if (lockedRejection) {
-      await recordAuditLog({
-        req,
-        actorUsername: req.authUser?.username || normalizedMsg.senderName,
-        actorRole: req.authUser?.role || normalizedMsg.senderRole,
-        action: 'ticket.reply_rejected_closed',
-        targetType: 'followup_ticket',
-        targetId: ticketId,
-        details: {
-          recordId,
-          status: lockedRejection.state.status,
-          closedAt: lockedRejection.state.closedAt,
-        },
-      }).catch(() => {});
-
-      return res.status(lockedRejection.httpStatus).json(lockedRejection.payload);
+      res.json({ success: true, message: 'Pesan chat FU berhasil disimpan', id: msgId, messageId: msgId, data: savedMsg });
+    } catch (err) {
+      console.error('Error saveFuMessage:', err);
+      res.status(500).json({ success: false, message: err.message });
     }
-
-    await sseHub.broadcast({
-      fuSellerUpdatedAt: Date.now(),
-      lastRecordId: recordId,
-      lastAction: 'FU_MESSAGE_SAVE'
-    });
-
-    res.json({ success: true, message: 'Pesan chat FU berhasil disimpan', id: msgId, messageId: msgId, data: normalizedMsg });
-  } catch (err) {
-    console.error('Error saveFuMessage:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
+  };
 }
+
+export const saveFuMessage = createSaveFuMessageHandler();
 
 export async function postTicketMessage(req, res) {
   try {
